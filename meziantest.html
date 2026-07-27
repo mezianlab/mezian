@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Mezian</title>
+<style>
+  :root{
+    --bg:#F3F5F1;
+    --card:#FFFFFF;
+    --text:#1F2A24;
+    --text-soft:#6B7A72;
+    --text-faint:#94A19A;
+    --brand:#2D6E5E;
+    --brand-soft:#DCE9E3;
+    --healthy:#3FA66B;
+    --near:#E4B93C;
+    --ontrack:#D9962B;
+    --attention:#C06459;
+    --celebrate-bg:rgba(63,166,107,0.12);
+    --border:#EDEFEA;
+    --ring-track:#EDF1EC;
+    --field-bg:#F5F7F3;
+    
+    /* Spacing scale (8px base) */
+    --sp-xs:4px;
+    --sp-sm:8px;
+    --sp-md:12px;
+    --sp-lg:16px;
+    --sp-xl:24px;
+    --sp-2xl:32px;
+    
+    /* Corner radius scale */
+    --radius-sm:8px;
+    --radius-md:12px;
+    --radius-lg:16px;
+    --radius-xl:24px;
+    --radius-full:50%;
+    
+    /* Shadows (depth system) */
+    --shadow-xs:0 1px 2px rgba(31,42,36,0.02);
+    --shadow-sm:0 1px 2px rgba(31,42,36,0.03), 0 4px 10px rgba(31,42,36,0.03);
+    --shadow-md:0 1px 2px rgba(31,42,36,0.03), 0 8px 20px rgba(31,42,36,0.045);
+    --shadow-lg:0 4px 12px rgba(31,42,36,0.06), 0 20px 40px rgba(31,42,36,0.08);
+    
+    /* Animation timing */
+    --duration-quick:0.12s;
+    --duration-base:0.2s;
+    --duration-motion:0.65s;
+    --duration-ring:0.5s;
+  }
+  html[data-theme="dark"]{
+    --bg:#10151A;
+    --card:#1A2226;
+    --text:#EAF1EC;
+    --text-soft:#9CAEA5;
+    --text-faint:#65766E;
+    --brand:#4FC79A;
+    --brand-soft:#1D3A31;
+    --healthy:#4FC77E;
+    --near:#E8C158;
+    --ontrack:#E0A24A;
+    --attention:#E28A7E;
+    --celebrate-bg:rgba(79,199,126,0.16);
+    --border:#2A3437;
+    --ring-track:#232C2F;
+    --field-bg:#1E262A;
+  }
+  html[data-theme="dark"] .pill-good{background:rgba(79,199,126,0.16);}
+  html[data-theme="dark"] input,
+  html[data-theme="dark"] select{background:var(--field-bg);}
+  html[data-theme="dark"] .day-pill{background:var(--field-bg);}
+  html[data-theme="dark"] .cost-remove{background:var(--field-bg);}
+  html[data-theme="dark"] .center-modal-bg{background:rgba(0,0,0,0.55);}
+  html[data-theme="dark"] .ring-svg{filter:drop-shadow(0 10px 18px rgba(0,0,0,0.35));}
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px) 0;
+  }
+  .app{max-width:480px;margin:0 auto;padding:var(--sp-lg) var(--sp-md) var(--sp-2xl);}
+  h1,h2,h3{margin:0;}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-2xl);}
+  .brand-block{display:flex;flex-direction:column;gap:var(--sp-xs);}
+  .brand-name{font-size:14px;font-weight:600;color:var(--text-soft);letter-spacing:0.01em;}
+  .brand-date{font-size:12px;color:var(--text-faint);}
+  .icon-btn{
+    width:44px;height:44px;border-radius:var(--radius-full);border:none;padding:0;margin:0;
+    background:var(--field-bg);display:flex;align-items:center;justify-content:center;
+    color:var(--text-soft);cursor:pointer;font-size:16px;font-family:inherit;
+    transition:transform var(--duration-quick) ease, background var(--duration-quick) ease;
+  }
+  .icon-btn svg{width:18px;height:18px;display:block;flex-shrink:0;}
+  .icon-btn:active{transform:scale(0.93);}
+
+  .card{
+    background:var(--card);
+    border-radius:var(--radius-xl);
+    padding:var(--sp-lg);
+    margin-bottom:var(--sp-lg);
+    box-shadow:var(--shadow-md);
+    border:none;
+  }
+
+  /* Hero ring — refined for elegance and polish */
+  .hero-card{padding:var(--sp-xl) var(--sp-lg) calc(var(--sp-xl) - 2px);}
+  .ring-wrap{display:flex;flex-direction:column;align-items:center;}
+  .ring-holder{position:relative;width:clamp(228px, 40vh, 300px);height:clamp(228px, 40vh, 300px);margin:var(--sp-sm) auto 0;}
+  .ring-svg{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    filter:drop-shadow(0 10px 18px rgba(31,42,36,0.08));
+    will-change:transform;
+  }
+  .ring-progress{transition:stroke-dashoffset var(--duration-ring) cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;}
+  .ring-center{
+    position:absolute;top:50%;left:50%;
+    /* Mathematical center sits between the figure and the currency label, but the
+       figure (tall numerals, no descenders) carries all the visual weight — so the
+       block reads as centered only when nudged up by roughly half the sub-label's
+       footprint. This offset is independent of digit count, so it holds for any value. */
+    transform:translate(-50%, calc(-50% - 7px));
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .ring-figure{font-size:clamp(36px, 9vw, 46px);font-weight:700;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1;}
+  .ring-sub{font-size:12px;color:var(--text-faint);margin-top:6px;letter-spacing:0.06em;line-height:1;}
+  .daily-target{
+    display:flex;align-items:baseline;justify-content:center;gap:5px;
+    margin-top:var(--sp-lg);font-variant-numeric:tabular-nums;
+  }
+  .dt-current{font-size:24px;font-weight:700;color:var(--text);letter-spacing:-0.01em;line-height:1;}
+  .dt-current.dt-unlogged{color:var(--text-faint);font-weight:600;}
+  .dt-sep{font-size:17px;color:var(--text-faint);font-weight:500;margin:0 1px;}
+  .dt-target{font-size:17px;color:var(--text-soft);font-weight:600;line-height:1;}
+  .dt-currency{font-size:12px;color:var(--text-faint);font-weight:600;letter-spacing:0.05em;margin-left:3px;align-self:flex-end;padding-bottom:1px;}
+  .status-pill{
+    font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;
+    padding:var(--sp-xs) var(--sp-md);border-radius:12px;margin-top:var(--sp-md);
+  }
+  .pill-good{background:#E6F4E8;color:var(--healthy);}
+  .pill-near{background:var(--ring-track);color:var(--near);}
+  .pill-warn{background:var(--ring-track);color:var(--ontrack);}
+  .pill-bad{background:var(--ring-track);color:var(--attention);}
+  .pill-off{background:var(--ring-track);color:var(--text-faint);}
+
+  .entry-row{
+    display:flex;align-items:center;gap:var(--sp-sm);width:100%;margin-top:var(--sp-xl);
+    background:var(--field-bg);border-radius:var(--radius-lg);padding:var(--sp-xs) var(--sp-xs) var(--sp-xs) var(--sp-lg);
+    transition:box-shadow 0.2s ease;
+  }
+  .entry-row:focus-within{
+    box-shadow:0 0 0 3px rgba(79,169,136,0.16);
+  }
+  .entry-row input{
+    flex:1;min-width:0;border:none;background:transparent;padding:var(--sp-lg) 0;
+    font-size:16px;font-weight:600;color:var(--text);
+    font-variant-numeric:tabular-nums;font-family:inherit;
+  }
+  .entry-row input:focus{outline:none;box-shadow:none;background:transparent;}
+  .entry-row input::placeholder{color:var(--text-faint);font-weight:500;}
+  .entry-row input[type=number]::-webkit-outer-spin-button,
+  .entry-row input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .entry-row input[type=number]{-moz-appearance:textfield;}
+  .entry-save-btn{
+    border:none;background:var(--brand);color:#fff;width:44px;height:44px;flex-shrink:0;
+    border-radius:var(--radius-lg);font-weight:600;font-size:18px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:transform var(--duration-quick) ease, opacity var(--duration-quick) ease;
+  }
+  .entry-save-btn:active{opacity:0.9;transform:scale(0.98);}
+
+  /* Week / month progress — consistent spacing and animation */
+  .progress-block{display:flex;align-items:center;gap:var(--sp-lg);padding:var(--sp-lg) var(--sp-md);cursor:pointer;border-radius:var(--radius-md);transition:background var(--duration-quick) ease;width:100%;border:none;background:none;text-align:left;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;}
+  .progress-block:active{background:var(--field-bg);}
+  .progress-block + .progress-block{border-top:1px solid var(--border);}
+  .progress-label{font-size:12px;color:var(--text-soft);font-weight:600;width:48px;flex-shrink:0;}
+  .progress-track-lg{flex:1;height:6px;border-radius:var(--radius-sm);background:var(--ring-track);overflow:hidden;display:block;}
+  .progress-fill-lg{height:100%;border-radius:var(--radius-sm);background:var(--brand);transition:width var(--duration-motion) ease;display:block;}
+  .progress-caption{font-size:12px;color:var(--text-faint);font-variant-numeric:tabular-nums;width:92px;flex-shrink:0;text-align:right;}
+  .progress-chev{color:var(--text-faint);font-size:14px;flex-shrink:0;}
+
+  /* Calendar screen */
+  .cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-xl);}
+  .cal-month-nav{display:flex;align-items:center;gap:var(--sp-lg);}
+  .cal-nav-btn{width:44px;height:44px;border-radius:var(--radius-full);border:none;background:transparent;color:var(--text-soft);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background var(--duration-quick) ease;}
+  .cal-nav-btn:active{background:var(--field-bg);}
+  .cal-month-title{font-size:15px;font-weight:600;color:var(--text);min-width:128px;text-align:center;}
+  .cal-card{padding:var(--sp-lg) var(--sp-md) var(--sp-xl);}
+  .cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:var(--sp-md);}
+  .cal-weekdays span{text-align:center;display:block;font-size:11px;font-weight:600;color:var(--text-faint);letter-spacing:0.03em;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:var(--sp-xs);}
+  .cal-day{
+    aspect-ratio:1;border:none;background:transparent;border-radius:var(--radius-md);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-sm);
+    cursor:pointer;color:var(--text);font-family:inherit;padding:0;-webkit-tap-highlight-color:transparent;
+  }
+  .cal-day.outside{color:var(--text-faint);opacity:0.35;}
+  .cal-day-num{
+    font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
+    width:28px;height:28px;border-radius:var(--radius-full);
+    display:flex;align-items:center;justify-content:center;
+    transition:background var(--duration-quick) ease;
+  }
+  .cal-day.today .cal-day-num{background:var(--brand-soft);color:var(--brand);font-weight:700;}
+  .cal-day:not(.today):active .cal-day-num{background:var(--field-bg);}
+  .cal-day-num-wrap{position:relative;}
+  .cal-note-underline{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);width:14px;height:1px;background:var(--brand);}
+  .cal-dot{width:6px;height:6px;border-radius:var(--radius-full);flex-shrink:0;}
+  .dot-none{background:#D9DDD6;}
+  .dot-bad{background:var(--attention);}
+  .dot-warn{background:var(--ontrack);}
+  .dot-near{background:var(--near);}
+  .dot-good{background:var(--healthy);}
+  .cal-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:var(--sp-lg);margin-top:var(--sp-lg);font-size:11px;color:var(--text-faint);}
+  .cal-legend span{display:flex;align-items:center;gap:var(--sp-sm);}
+  .cal-legend-underline{width:12px;height:1px;background:var(--brand);}
+
+  .btn{
+    width:100%;padding:var(--sp-lg);border-radius:var(--radius-lg);border:none;
+    font-size:15px;font-weight:600;cursor:pointer;
+    background:var(--brand);color:#fff;font-family:inherit;
+    transition:transform var(--duration-quick) ease, opacity var(--duration-quick) ease;
+    height:44px;display:flex;align-items:center;justify-content:center;
+  }
+  .btn:active{opacity:0.9;transform:scale(0.98);}
+  .btn-ghost{background:var(--brand-soft);color:var(--brand);}
+  .btn-row{display:flex;gap:var(--sp-md);}
+  .btn-row .btn{flex:1;}
+
+  input, select{
+    width:100%;padding:var(--sp-md) var(--sp-md);border-radius:var(--radius-md);border:1px solid var(--border);
+    font-size:16px;background:#FAFBFA;color:var(--text);font-family:inherit;
+    transition:box-shadow 0.2s ease;
+  }
+  input:focus, select:focus{
+    outline:none;
+    box-shadow:0 0 0 3px rgba(79,169,136,0.16);
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  input[type=number]{-moz-appearance:textfield;}
+  label{font-size:12px;font-weight:600;color:var(--text-soft);margin-bottom:var(--sp-sm);display:block;letter-spacing:0.02em;}
+  .field{margin-bottom:var(--sp-md);}
+  .locked-field{
+    width:100%;padding:var(--sp-md);border-radius:var(--radius-md);border:1px solid var(--border);
+    font-size:16px;background:var(--field-bg);color:var(--text-soft);font-weight:600;
+  }
+  .field-hint{font-size:12px;color:var(--text-faint);margin-top:var(--sp-sm);line-height:1.4;}
+
+  .cost-row{
+    display:flex;align-items:center;gap:var(--sp-md);padding:var(--sp-md) var(--sp-sm);border-bottom:1px solid var(--border);
+  }
+  .cost-row:last-child{border-bottom:none;}
+  .cost-row .cost-name{flex:1;font-size:14px;font-weight:600;}
+  .cost-row .cost-amount{width:120px;flex-shrink:0;padding:var(--sp-sm) var(--sp-md);font-size:14px;text-align:right;}
+  .cost-row.custom .cost-name-input{flex:1;padding:var(--sp-sm) var(--sp-md);font-size:14px;}
+  .cost-remove{
+    width:40px;height:40px;flex-shrink:0;border-radius:var(--radius-md);border:1px solid var(--border);
+    background:#FAFBFA;color:var(--attention);font-size:16px;cursor:pointer;line-height:1;
+    transition:background var(--duration-quick) ease, color var(--duration-quick) ease;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .cost-remove:active{background:var(--ring-track);}
+  .add-link{color:var(--brand);font-weight:600;font-size:13px;cursor:pointer;display:inline-block;margin-top:var(--sp-md);letter-spacing:0.02em;}
+
+  .day-pills{display:flex;gap:var(--sp-md);padding:var(--sp-sm) var(--sp-xs);justify-content:center;}
+  .day-pill{
+    flex:1 1 0;min-width:0;max-width:44px;height:auto;aspect-ratio:1;border-radius:var(--radius-full);border:1px solid var(--border);
+    background:#FAFBFA;font-size:clamp(9px,3vw,11px);font-weight:600;color:var(--text-soft);
+    cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:center;
+    transition:background var(--duration-base) ease, border-color var(--duration-base) ease, color var(--duration-base) ease, transform var(--duration-quick) ease;
+  }
+  .day-pill:active{transform:scale(0.93);}
+  .day-pill.on{background:var(--brand);border-color:var(--brand);color:#fff;}
+
+  /* Settings child-page header (back arrow + title) */
+  .modal-header{display:flex;align-items:center;gap:var(--sp-md);margin-bottom:var(--sp-lg);}
+  .modal-header .subtle-title{margin-bottom:0;}
+  .modal-back{
+    width:44px;height:44px;border-radius:var(--radius-full);border:none;flex-shrink:0;
+    background:var(--field-bg);color:var(--text-soft);font-size:16px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:background var(--duration-quick) ease, transform var(--duration-quick) ease;
+  }
+  .modal-back:active{background:var(--border);transform:scale(0.93);}
+  .modal-back svg{width:18px;height:18px;display:block;flex-shrink:0;}
+
+  .step-dots{display:flex;gap:var(--sp-sm);justify-content:center;margin-bottom:var(--sp-lg);}
+  .step-dot{width:6px;height:6px;border-radius:var(--radius-full);background:var(--border);transition:background var(--duration-quick) ease;}
+  .step-dot.on{background:var(--brand);}
+  .stepper-back{
+    width:36px;height:36px;border-radius:var(--radius-md);border:1px solid var(--border);
+    background:var(--card);display:flex;align-items:center;justify-content:center;
+    color:var(--text-soft);cursor:pointer;flex-shrink:0;font-size:16px;margin-bottom:var(--sp-md);
+    transition:background var(--duration-quick) ease;
+  }
+  .stepper-back:active{background:var(--field-bg);}
+
+  .subtle-title{font-size:20px;font-weight:700;letter-spacing:-0.01em;margin-bottom:var(--sp-xs);}
+  .subtle-desc{font-size:13px;color:var(--text-soft);margin-bottom:var(--sp-xl);line-height:1.5;}
+
+  .row{display:flex;justify-content:space-between;align-items:baseline;padding:var(--sp-md) 0;border-bottom:1px solid var(--border);gap:var(--sp-md);}
+  .row:last-child{border-bottom:none;}
+  .row .rlabel{font-size:13px;color:var(--text-soft);}
+  .row .rvalue{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;}
+  .row .rvalue .faint{color:var(--text-faint);font-weight:400;}
+  .card-label{font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-soft);font-weight:600;margin-bottom:var(--sp-lg);}
+  .ring-wrap .card-label{font-size:10px;letter-spacing:0.08em;color:var(--text-faint);margin-bottom:0;}
+
+  .settings-list .settings-item{
+    display:flex;justify-content:space-between;align-items:center;padding:var(--sp-lg) var(--sp-xs);
+    border-bottom:1px solid var(--border);cursor:pointer;font-size:14px;font-weight:600;
+  }
+  .settings-list .settings-item:last-child{border-bottom:none;}
+  .settings-item .chev{color:var(--text-faint);}
+  .about-note{font-size:12px;color:var(--text-faint);text-align:center;margin-top:var(--sp-lg);line-height:1.5;}
+
+  .center-modal-bg{
+    position:fixed;top:0;left:0;right:0;
+    height:100vh;height:100dvh;
+    background:rgba(31,42,36,0.35);backdrop-filter:blur(2px);
+    display:none;align-items:flex-end;justify-content:center;z-index:50;
+  }
+  .center-modal-bg.active{display:flex;}
+  .modal-sheet{
+    background:var(--card);width:100%;max-width:480px;border-radius:var(--radius-xl) var(--radius-xl) 0 0;
+    padding:var(--sp-lg) var(--sp-lg) calc(env(safe-area-inset-bottom) + var(--sp-lg));
+    max-height:90vh;max-height:90dvh;overflow-y:auto;box-shadow:var(--shadow-lg);
+    -webkit-overflow-scrolling:touch;
+  }
+  .modal-handle{width:36px;height:4px;background:var(--border);border-radius:var(--radius-full);margin:0 auto var(--sp-xl);}
+  .review-empty{color:var(--text-soft);font-size:14px;padding:var(--sp-sm) 0;}
+  .empty-state{text-align:center;padding:var(--sp-xl) var(--sp-md);}
+  .empty-state-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:var(--sp-xs);}
+  .empty-state-desc{font-size:13px;color:var(--text-faint);line-height:1.5;}
+  /* Reports */
+  .report-headline{display:flex;flex-direction:column;gap:2px;}
+  .report-headline-label{font-size:13px;color:var(--text-soft);}
+  .report-headline-value{display:flex;align-items:baseline;gap:8px;}
+  .report-headline-figure{font-size:24px;font-weight:700;letter-spacing:-0.01em;font-variant-numeric:tabular-nums;}
+  .report-headline-delta{font-size:13px;font-weight:600;}
+  .report-headline-delta.up{color:var(--healthy);}
+  .report-headline-delta.down{color:var(--attention);}
+  .report-headline-sub{font-size:12px;color:var(--text-faint);margin-top:2px;}
+  .report-section-label{font-size:13px;color:var(--text-soft);margin:var(--sp-lg) 0 var(--sp-md);}
+  .report-bars{display:flex;align-items:flex-end;gap:8px;height:120px;}
+  .report-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;}
+  .report-bar{width:100%;border-radius:6px 6px 2px 2px;background:var(--ring-track);min-height:3px;transition:height var(--duration-motion) cubic-bezier(0.22,1,0.36,1);}
+  .report-bar.current{background:var(--brand);}
+  .report-bar-value{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums;}
+  .report-bar-label{font-size:11px;color:var(--text-faint);}
+  .report-toggle{display:flex;background:var(--field-bg);border-radius:var(--radius-lg);padding:3px;gap:2px;margin-bottom:var(--sp-lg);}
+  .report-toggle-btn{flex:1;border:none;background:transparent;padding:8px 0;border-radius:var(--radius-md);font-size:13px;font-weight:600;color:var(--text-soft);cursor:pointer;font-family:inherit;transition:background var(--duration-quick) ease,color var(--duration-quick) ease;}
+  .report-toggle-btn.active{background:var(--card);color:var(--text);box-shadow:var(--shadow-xs);}
+  .report-bars.profit-mode{align-items:flex-end;height:auto;}
+  .profit-bar-col{flex:1;display:flex;flex-direction:column;align-items:center;}
+  .profit-bar-value{font-size:10px;color:var(--text-faint);font-variant-numeric:tabular-nums;margin-bottom:4px;}
+  .profit-bar-value.negative{color:var(--attention);}
+  .profit-bar-chart{width:100%;display:flex;flex-direction:column;}
+  .profit-bar-pos-wrap{width:100%;display:flex;align-items:flex-end;justify-content:center;}
+  .profit-bar-neg-wrap{width:100%;display:flex;align-items:flex-start;justify-content:center;}
+  .profit-bar-fill{width:100%;border-radius:3px;min-height:0;}
+  .profit-bar-fill.pos{border-radius:6px 6px 2px 2px;background:var(--ring-track);}
+  .profit-bar-fill.pos.current{background:var(--brand);}
+  .profit-bar-fill.neg{border-radius:2px 2px 6px 6px;background:var(--attention);opacity:0.35;}
+  .profit-bar-fill.neg.current{opacity:0.7;}
+  .profit-bar-baseline{width:100%;height:1px;background:var(--border);}
+  .report-empty{font-size:13px;color:var(--text-soft);line-height:1.5;padding:var(--sp-md) 0;}
+  .report-highlights{display:flex;flex-direction:column;gap:0;}
+  .report-highlight{display:flex;align-items:center;justify-content:space-between;padding:var(--sp-sm) 0;border-bottom:1px solid var(--border);gap:var(--sp-md);}
+  .report-highlight:last-child{border-bottom:none;}
+  .report-highlight-label{font-size:13px;color:var(--text-soft);}
+  .report-highlight-value{font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;text-align:right;}
+
+  .link-btn{
+    display:block;width:100%;text-align:center;background:none;border:none;
+    font-family:inherit;font-size:13px;font-weight:600;color:var(--brand);
+    padding:var(--sp-md) 0 var(--sp-xs);cursor:pointer;
+  }
+
+  .year-wrap-card{
+    background:var(--card);border-radius:var(--radius-lg);border:1px solid var(--border);
+    padding:var(--sp-xl) var(--sp-lg);margin-bottom:var(--sp-md);text-align:center;
+  }
+  .year-wrap-label{font-size:13px;color:var(--text-soft);margin-bottom:var(--sp-sm);}
+  .year-wrap-value{font-size:30px;font-weight:700;letter-spacing:-0.01em;font-variant-numeric:tabular-nums;}
+  .year-wrap-sub{font-size:13px;color:var(--text-faint);margin-top:var(--sp-xs);}
+
+  /* Celebrations — daily gets the most presence (still understated); week/month
+     get quieter still, since those are checked-in-on, not stared-at. */
+  @keyframes ringCelebratePulse{
+    0%{transform:scale(1);}
+    50%{transform:scale(1.05);}
+    100%{transform:scale(1);}
+  }
+  .ring-holder.ring-celebrate{animation:ringCelebratePulse 0.9s cubic-bezier(0.22,1,0.36,1);}
+  @keyframes celebrateHalo{
+    0%{opacity:0.38; transform:scale(0.82);}
+    100%{opacity:0; transform:scale(1.3);}
+  }
+  .celebrate-halo{
+    position:absolute; top:0; left:0; width:100%; height:100%; border-radius:50%;
+    pointer-events:none; background:radial-gradient(closest-side, var(--healthy) 0%, transparent 72%);
+    animation:celebrateHalo 1s cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  @keyframes confettiDotPop{
+    0%{opacity:0; transform:translate(var(--sx), var(--sy)) scale(0.3);}
+    22%{opacity:1; transform:translate(calc(var(--sx) + (var(--tx) - var(--sx))*0.35), calc(var(--sy) + (var(--ty) - var(--sy))*0.35)) scale(1);}
+    75%{opacity:0.9;}
+    100%{opacity:0; transform:translate(var(--tx), var(--ty)) scale(0.8);}
+  }
+  .confetti-dot{
+    position:absolute; top:50%; left:50%; border-radius:50%;
+    pointer-events:none;
+    animation:confettiDotPop 1.15s cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  .progress-check{color:var(--healthy);font-weight:700;margin-left:3px;}
+
+  .calc-ring-holder{position:relative;width:120px;height:120px;margin:0 auto;}
+  .calc-check{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;transform:scale(0.6);
+    transition:opacity 0.3s ease, transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .calc-check svg{width:36px;height:36px;}
+  .calc-check.show{opacity:1;transform:scale(1);}
+
+  /* Month PDF export — built on the browser's own print-to-PDF, so there's no
+     external library dependency and the app stays fully offline-capable.
+     Normally hidden; only shown (and everything else hidden) during printing. */
+  .print-area{display:none;}
+  .print-page{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1F2A24;background:#fff;padding:32px;}
+  .print-h1{font-size:20px;font-weight:700;margin:0 0 2px;}
+  .print-sub{font-size:13px;color:#6B7A72;margin:0 0 28px;}
+  .print-headline{margin-bottom:20px;}
+  .print-headline-secondary .print-headline-value{font-size:22px;}
+  .print-headline-label{font-size:12px;color:#6B7A72;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px;}
+  .print-headline-value{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.01em;}
+  .print-headline-sub{font-size:13px;color:#6B7A72;margin-top:4px;}
+  .print-stats{display:flex;gap:28px;margin-top:24px;padding-top:20px;border-top:1px solid #EEF1EC;flex-wrap:wrap;}
+  .print-stat-label{font-size:11px;color:#6B7A72;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px;}
+  .print-stat-value{font-size:17px;font-weight:700;}
+  .print-footer{margin-top:28px;font-size:11px;color:#94A19A;}
+  @media print{
+    body > *:not(#printArea){display:none !important;}
+    #printArea{display:block !important;}
+    @page{margin:14mm;}
+  }
+</style>
+<meta name="theme-color" id="themeColorMeta" content="#F3F5F1">
+<script>
+// Applied as early as possible (before body paints) so the correct theme
+// is set from the first frame instead of flashing light-then-dark.
+(function(){
+  try{
+    var pref = localStorage.getItem('businessHealthTheme_v2') || 'system';
+    var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }catch(e){}
+})();
+</script>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="center-modal-bg" id="modalBg"><div class="modal-sheet" id="modalSheet"></div></div>
+<div id="printArea" class="print-area"></div>
+
+<script>
+const STORAGE_KEY = 'businessHealthData_v2';
+const CURRENCIES = ['MAD','EUR','USD'];
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// Numbers-only enforcement for every numeric field in the app (revenue entry,
+// fixed costs, salary, margin figures). These fields are type="text" with
+// inputmode="decimal" (not type="number") specifically so this can see and
+// strip invalid characters — type="number" silently blanks .value on invalid
+// input in some browsers, which made filtering impossible to verify or trust.
+document.addEventListener('input', function(e){
+  const el = e.target;
+  if(el && el.tagName === 'INPUT' && el.getAttribute('inputmode') === 'decimal'){
+    const raw = el.value;
+    let cleaned = raw.replace(/[^0-9.]/g, '');
+    const parts = cleaned.split('.');
+    if(parts.length > 2){ cleaned = parts[0] + '.' + parts.slice(1).join(''); }
+    if(cleaned !== raw){ el.value = cleaned; }
+  }
+}, true);
+
+// Tapping anywhere that isn't a form field dismisses the on-screen keyboard
+// by blurring whatever's currently focused — the standard Android/iOS
+// pattern. This only removes focus; it never closes an open dialog/sheet
+// and never touches the value of any field, so nothing entered is lost.
+// Buttons/links are excluded from this forced blur: they already move focus
+// and can dismiss the keyboard themselves as part of a single tap, so
+// pre-emptively blurring on 'pointerdown' (before their own 'click' fires)
+// would shift the layout mid-gesture and cause that first tap to be
+// swallowed as a keyboard-dismiss tap — requiring a second tap to actually
+// activate the button (this is what broke Save while the keyboard was open).
+document.addEventListener('pointerdown', function(e){
+  const target = e.target;
+  if(target.closest && target.closest('input, select, textarea, button, a')) return;
+  const active = document.activeElement;
+  if(active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA')){
+    active.blur();
+  }
+}, true);
+
+const PRESET_COST_FIELDS = [
+  {key:'rent', label:'Rent'},
+  {key:'salaries', label:'Staff salaries'},
+  {key:'bank_loan', label:'Bank loan'},
+  {key:'phone_internet', label:'Phone & Internet'},
+  {key:'electricity', label:'Electricity'},
+  {key:'water', label:'Water'},
+  {key:'waste', label:'Waste management'},
+  {key:'cleaning', label:'Cleaning'},
+  {key:'insurance', label:'Insurance'},
+  {key:'subscriptions', label:'Subscriptions & Software'},
+  {key:'marketing', label:'Marketing'},
+];
+
+let data = null;
+let dataLoadStatus = 'ok'; // 'ok' (loaded or genuinely empty) | 'corrupted' | 'blocked'
+
+function loadData(){
+  let raw;
+  try{ raw = localStorage.getItem(STORAGE_KEY); }
+  catch(e){ dataLoadStatus = 'blocked'; return null; }
+  if(!raw){ dataLoadStatus = 'ok'; return null; } // genuinely no account yet
+  try{ return JSON.parse(raw); }
+  catch(e){ dataLoadStatus = 'corrupted'; return null; } // data exists but couldn't be read
+}
+function saveData(d){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+  catch(e){ alert('Could not save. If you are viewing this inside a chat preview, download the file and open it directly instead.'); }
+}
+
+// ---------- THEME ----------
+const THEME_KEY = 'businessHealthTheme_v2';
+function getThemePref(){
+  try{ return localStorage.getItem(THEME_KEY) || 'system'; }catch(e){ return 'system'; }
+}
+function systemPrefersDark(){
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function resolveTheme(pref){
+  return pref === 'dark' ? 'dark' : pref === 'light' ? 'light' : (systemPrefersDark() ? 'dark' : 'light');
+}
+function applyTheme(pref){
+  const resolved = resolveTheme(pref);
+  document.documentElement.setAttribute('data-theme', resolved);
+  const meta = document.getElementById('themeColorMeta');
+  if(meta) meta.setAttribute('content', resolved === 'dark' ? '#10151A' : '#F3F5F1');
+}
+function setThemePref(pref){
+  try{ localStorage.setItem(THEME_KEY, pref); }catch(e){}
+  applyTheme(pref);
+}
+applyTheme(getThemePref());
+if(window.matchMedia){
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){
+    if(getThemePref() === 'system') applyTheme('system');
+  });
+}
+
+// ---------- helpers ----------
+function todayKey(d=new Date()){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fmt(n){ if(n===undefined||n===null||isNaN(n)) return '0'; return Math.round(n).toLocaleString('en-US'); }
+function daysInMonth(year,month){ return new Date(year, month+1, 0).getDate(); }
+function weightForDow(weights, dow){ return weights[dow] || 0; }
+function workingWeightInMonth(year, month, weights){
+  let total=0; const dim = daysInMonth(year,month);
+  for(let d=1; d<=dim; d++) total += weightForDow(weights, new Date(year,month,d).getDay());
+  return total;
+}
+function workingWeightBetween(start, endInclusive, weights){
+  let total=0;
+  const d = new Date(start.getFullYear(),start.getMonth(),start.getDate());
+  const endD = new Date(endInclusive.getFullYear(),endInclusive.getMonth(),endInclusive.getDate());
+  while(d<=endD){ total += weightForDow(weights, d.getDay()); d.setDate(d.getDate()+1); }
+  return total;
+}
+// How often revenue actually got logged on a working day, over the rolling
+// 12-month window — only counts days that have already happened (can't log
+// the future), and a logged 0 still counts as "logged" since that's still
+// an intentional entry, not a gap.
+function computeLoggingConsistency(){
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth()-11, 1);
+  const totalWD = workingWeightBetween(start, now, data.workingDays);
+  let loggedWD = 0;
+  const d = new Date(start);
+  while(d<=now){
+    const w = weightForDow(data.workingDays, d.getDay());
+    if(w>0 && data.dailyEntries[todayKey(d)]!==undefined) loggedWD += w;
+    d.setDate(d.getDate()+1);
+  }
+  return { loggedWD, totalWD };
+}
+function getWeekRange(date){
+  const d = new Date(date);
+  const dow = d.getDay();
+  const diffToMon = dow===0 ? -6 : 1-dow;
+  const start = new Date(d); start.setDate(d.getDate()+diffToMon); start.setHours(0,0,0,0);
+  const end = new Date(start); end.setDate(start.getDate()+6); end.setHours(23,59,59,999);
+  return {start,end};
+}
+function monthRange(date){
+  const start = new Date(date.getFullYear(), date.getMonth(), 1);
+  const end = new Date(date.getFullYear(), date.getMonth()+1, 0); end.setHours(23,59,59,999);
+  return {start,end};
+}
+function sumRevenueBetween(start,end){
+  let total=0; const days=[];
+  for(const [iso,val] of Object.entries(data.dailyEntries)){
+    const d = new Date(iso+'T00:00:00');
+    if(d>=start && d<=end){ total += Number(val)||0; days.push({iso, val:Number(val)||0}); }
+  }
+  return {total, days};
+}
+function niceDate(iso){ return new Date(iso+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function unexpectedCostsMonthKey(date){ return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0'); }
+function getUnexpectedCosts(date){
+  const key = unexpectedCostsMonthKey(date);
+  return (data.unexpectedCosts && data.unexpectedCosts[key]) || [];
+}
+function totalUnexpectedCosts(date){
+  return getUnexpectedCosts(date).reduce((s,c)=>s+(parseFloat(c.amount)||0),0);
+}
+function escapeHtml(str){ return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function totalFixedCosts(){ return data.fixedCosts.reduce((s,c)=>s+(parseFloat(c.amount)||0),0); }
+
+// ---------- MONTH SETTINGS HISTORY ----------
+// Fixed costs, margin %, and salary goal are edited as a single "current"
+// value in Settings, but past months need to remember what those values
+// actually were at the time — otherwise editing rent today would silently
+// rewrite last month's estimated profit and calendar day statuses.
+function snapshotMonthSettings(date){
+  if(!data.monthlySettings) data.monthlySettings = {};
+  const key = unexpectedCostsMonthKey(date);
+  data.monthlySettings[key] = {
+    fixedCosts: JSON.parse(JSON.stringify(data.fixedCosts||[])),
+    marginPct: data.marginPct,
+    desiredSalary: data.desiredSalary
+  };
+}
+// Called once per app load. Any month that has fully closed since the app
+// was last opened, and that never got a snapshot from an edit, gets one now
+// using the settings that were live at close — accurate, since nothing has
+// changed them since.
+function ensureMonthRolloverSnapshots(){
+  if(!data.monthlySettings) data.monthlySettings = {};
+  const nowKey = unexpectedCostsMonthKey(new Date());
+  if(!data.lastActiveMonthKey){ data.lastActiveMonthKey = nowKey; saveData(data); return; }
+  if(data.lastActiveMonthKey === nowKey) return;
+  const [y,m] = data.lastActiveMonthKey.split('-').map(Number);
+  let cursor = new Date(y, m-1, 1);
+  const currentMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  while(cursor < currentMonthStart){
+    if(!data.monthlySettings[unexpectedCostsMonthKey(cursor)]) snapshotMonthSettings(cursor);
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth()+1, 1);
+  }
+  data.lastActiveMonthKey = nowKey;
+  saveData(data);
+}
+// The settings that were actually in effect for a given month: the live
+// current values for the current (or a future) month, or the archived
+// snapshot for a past month if one exists. Falls back to live current
+// values for months that predate this history feature.
+function settingsForMonth(monthDate){
+  const key = unexpectedCostsMonthKey(monthDate);
+  const nowKey = unexpectedCostsMonthKey(new Date());
+  if(key !== nowKey && data.monthlySettings && data.monthlySettings[key]){
+    return data.monthlySettings[key];
+  }
+  return {fixedCosts: data.fixedCosts||[], marginPct: data.marginPct, desiredSalary: data.desiredSalary};
+}
+
+function statusFor(ratio){ if(ratio>=1) return 'good'; if(ratio>=0.7) return 'near'; if(ratio>=0.4) return 'warn'; return 'bad'; }
+function statusLabel(st){ return st==='good'?'Target achieved':st==='near'?'On track':st==='warn'?'Behind':st==='off'?'Day off':st==='unlogged'?'Not logged':'Far behind'; }
+function statusColor(st){ return st==='good'?'var(--healthy)':st==='near'?'var(--near)':st==='warn'?'var(--ontrack)':(st==='off'||st==='unlogged')?'var(--text-faint)':'var(--attention)'; }
+function pillClass(st){ return st==='good'?'pill-good':st==='near'?'pill-near':st==='warn'?'pill-warn':(st==='off'||st==='unlogged')?'pill-off':'pill-bad'; }
+// The dashboard hero always represents *today* — never a past day the user
+// happens to have logged more recently. Editing any other day (including
+// yesterday) is only ever done from the Calendar screen via openDayEditor().
+function heroDayLabel(){ return 'Today'; }
+function getHeroISO(){ return todayKey(); }
+
+function ringSVG(pct, color){
+  const r = 94, c = 2*Math.PI*r, strokeW = 20;
+  const clamped = Math.max(0, Math.min(1, pct));
+  // With a round linecap, a very small nonzero percentage would otherwise collapse
+  // into a lone floating dot rather than a readable arc. Floor it to a minimum
+  // sliver so the ring always presents a balanced, legible shape at any progress.
+  const minVisible = 0.014;
+  const displayPct = (clamped > 0 && clamped < minVisible) ? minVisible : clamped;
+  const offset = c - c*displayPct;
+  
+  // Ring color always matches the status pill's color (same `color` argument,
+  // derived from the same statusFor() thresholds) — previously this function
+  // recomputed its own color from raw pct using different cutoffs, which let
+  // the ring and the pill disagree about status for the same value.
+  const ringColor = pct > 0 ? color : 'var(--ring-track)';
+  
+  return `<svg class="ring-svg" viewBox="0 0 220 220">
+    <circle cx="110" cy="110" r="${r}" fill="none" stroke="var(--ring-track)" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="ringProgress" class="ring-progress" cx="110" cy="110" r="${r}" fill="none"
+      stroke="${ringColor}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${c}"
+      data-offset="${offset}" data-color="${ringColor}"
+      transform="rotate(-90 110 110)"/>
+  </svg>`;
+}
+function animateRing(){
+  const circle = document.getElementById('ringProgress');
+  if(!circle) return;
+  const targetOffset = circle.dataset.offset;
+  const targetColor = circle.dataset.color;
+  // Double rAF ensures the initial (empty) state has painted before we change
+  // the attributes, so the CSS transition actually runs instead of jump-cutting.
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      circle.style.strokeDashoffset = targetOffset;
+      circle.style.stroke = targetColor;
+    });
+  });
+}
+
+// One target system: salary goal if set, otherwise plain break-even.
+function computeTargets(now){
+  const weights = data.workingDays;
+  const y = now.getFullYear(), m = now.getMonth();
+  const ms = settingsForMonth(now);
+  const fixed = (ms.fixedCosts||[]).reduce((sum,c)=>sum+(parseFloat(c.amount)||0),0);
+  const marginPct = ms.marginPct || 0.75;
+  const totalWD = workingWeightInMonth(y,m,weights) || 1;
+  const standardWeekWeight = Object.values(weights).reduce((s,w)=>s+(w||0),0) || 1;
+
+  const breakevenMonthly = marginPct>0 ? fixed/marginPct : fixed;
+  const salaryGoal = parseFloat(ms.desiredSalary)||0;
+  const combinedMonthly = salaryGoal>0 ? (marginPct>0 ? (fixed+salaryGoal)/marginPct : fixed+salaryGoal) : breakevenMonthly;
+
+  // This is the ORIGINAL planned daily target: monthly break-even (plus salary
+  // goal if set) divided evenly across every working day in the month. It's
+  // only accurate on day 1 — shown in the Month Summary as a fixed reference
+  // point, never on the dashboard itself. See computeDynamicTarget() for the
+  // number the dashboard actually displays.
+  const dailyTarget = combinedMonthly / totalWD;
+  const weeklyTarget = dailyTarget * standardWeekWeight;
+  const monthlyTarget = combinedMonthly;
+
+  return {fixed, marginPct, totalWD, dailyTarget, weeklyTarget, monthlyTarget, breakevenMonthly, salaryGoal};
+}
+
+// The dashboard's actual Target: what's left to earn this month, spread
+// across the working days remaining (today included), re-derived every time
+// it's called so it updates day by day as revenue comes in — unlike
+// dailyTarget above, which is fixed for the whole month.
+function computeDynamicTarget(now){
+  const t = computeTargets(now);
+  const {start:mStart, end:mEnd} = monthRange(now);
+  // Revenue counted is everything logged *before* today, so today's target
+  // stays put regardless of whether today's own entry has been logged yet.
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate()-1);
+  const revenueSoFar = yesterday>=mStart ? sumRevenueBetween(mStart, yesterday).total : 0;
+  const remainingBEP = Math.max(0, t.monthlyTarget - revenueSoFar);
+  const remainingWD = workingWeightBetween(now, mEnd, data.workingDays);
+  const dynamicTarget = remainingWD>0 ? remainingBEP/remainingWD : 0;
+  return {remainingBEP, remainingWD, dynamicTarget};
+}
+
+// ---------- APP ENTRY ----------
+function renderApp(){
+  const appEl = document.getElementById('app');
+  if(!data){
+    if(dataLoadStatus === 'corrupted' || dataLoadStatus === 'blocked'){
+      appEl.innerHTML = renderDataIssue();
+      bindDataIssueEvents();
+      return;
+    }
+    appEl.innerHTML = renderSetup();
+    bindSetupEvents();
+  } else {
+    appEl.innerHTML = renderDashboard();
+    bindDashboardEvents();
+    animateRing();
+    runPendingCelebration();
+  }
+}
+function renderDataIssue(){
+  const isBlocked = dataLoadStatus === 'blocked';
+  const title = isBlocked ? "Can't access storage" : "We couldn't read your data";
+  const desc = isBlocked
+    ? "Your browser is blocking local storage on this page — common in private/incognito mode. Nothing has been lost; try opening this app normally instead."
+    : "Something saved on this device exists but couldn't be read back properly. This may be recoverable, so nothing will be erased automatically.";
+  return `
+    <div style="padding-top:15vh;text-align:center;">
+      <div class="subtle-title">${title}</div>
+      <div class="subtle-desc">${desc}</div>
+      <button class="btn" id="retryLoad">Try again</button>
+      <button class="btn btn-ghost" style="margin-top:var(--sp-md);" id="startFreshErr">Start fresh instead</button>
+    </div>
+  `;
+}
+function bindDataIssueEvents(){
+  document.getElementById('retryLoad').onclick = ()=>{ data = loadData(); renderApp(); };
+  document.getElementById('startFreshErr').onclick = ()=>{
+    const ok = confirm('Starting fresh will not touch what\'s currently saved — but if this device\'s data is later read successfully, saving anything new will overwrite it. Continue?');
+    if(!ok) return;
+    dataLoadStatus = 'ok';
+    renderApp();
+  };
+}
+function initApp(){
+  data = loadData();
+  if(data) ensureMonthRolloverSnapshots();
+  renderApp();
+}
+
+// ---------- DASHBOARD (single screen) ----------
+function renderDashboard(){
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
+
+  const heroISO = getHeroISO();
+  const heroDate = new Date(heroISO+'T00:00:00');
+  const hasHeroEntry = data.dailyEntries[heroISO] !== undefined;
+  const heroWeight = weightForDow(data.workingDays, heroDate.getDay());
+  const heroTarget = computeDynamicTarget(heroDate).dynamicTarget * heroWeight;
+  const heroRevenue = data.dailyEntries[heroISO] || 0;
+
+  let st, pct;
+  if(heroWeight===0){ st='off'; pct = heroTarget>0?0:(heroRevenue>0?1:0); }
+  else if(!hasHeroEntry){ st='unlogged'; pct=0; }
+  else { const ratio = heroTarget>0 ? heroRevenue/heroTarget : (heroRevenue>0?1:0); st=statusFor(ratio); pct=Math.min(1,ratio); }
+
+  const t = computeTargets(now); // for week/month rows, always the current period
+  const {start:wStart,end:wEnd} = getWeekRange(now);
+  const {total:weekSum, days:weekDays} = sumRevenueBetween(wStart,wEnd);
+  const weekPct = Math.min(100,(weekSum/(t.weeklyTarget||1))*100);
+  const weekSt = weekDays.length===0 ? 'unlogged' : statusFor(t.weeklyTarget>0 ? weekSum/t.weeklyTarget : (weekSum>0?1:0));
+
+  const {start:mStart,end:mEnd} = monthRange(now);
+  const {total:monthSum, days:monthDays} = sumRevenueBetween(mStart,mEnd);
+  const monthPct = Math.min(100,(monthSum/(t.monthlyTarget||1))*100);
+  const monthSt = monthDays.length===0 ? 'unlogged' : statusFor(t.monthlyTarget>0 ? monthSum/t.monthlyTarget : (monthSum>0?1:0));
+
+  const todayVal = data.dailyEntries[todayKey()];
+
+  return `
+    <div class="topbar">
+      <div class="brand-block">
+        <div class="brand-name">${escapeHtml(data.businessName||'Your Business')}</div>
+        <div class="brand-date">${dateStr}</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="icon-btn" id="reportsBtn" aria-label="Reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="21" x2="5" y2="12"/>
+            <line x1="12" y1="21" x2="12" y2="7"/>
+            <line x1="19" y1="21" x2="19" y2="15"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="calendarBtn" aria-label="Calendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2.5"/>
+            <line x1="16" y1="3" x2="16" y2="7"/>
+            <line x1="8" y1="3" x2="8" y2="7"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="card ring-wrap hero-card">
+      <div class="card-label">${heroDayLabel()}</div>
+      <div class="ring-holder">
+        ${ringSVG(pct, statusColor(st))}
+        <div class="ring-center">
+          <div class="ring-figure">${hasHeroEntry ? fmt(heroRevenue) : '–'}</div>
+          <div class="ring-sub">${data.currency}</div>
+        </div>
+      </div>
+      <div class="daily-target">
+        <span class="dt-current${hasHeroEntry ? '' : ' dt-unlogged'}">${hasHeroEntry ? fmt(heroRevenue) : '–'}</span><span class="dt-sep">/</span><span class="dt-target">${fmt(heroTarget)}</span><span class="dt-currency">${data.currency}</span>
+      </div>
+      <div class="status-pill ${pillClass(st)}" id="statusPill">${statusLabel(st)}</div>
+      <div class="entry-row">
+        <input type="text" inputmode="decimal" id="todayInput" placeholder="Add revenue" value="${todayVal!==undefined?todayVal:''}">
+        <button class="entry-save-btn" id="saveTodayBtn" aria-label="Save">✓</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="progress-block" id="weekRow">
+        <span class="progress-label">Week</span>
+        <span class="progress-track-lg"><span class="progress-fill-lg" style="width:${weekPct}%;background:${statusColor(weekSt)}"></span></span>
+        <span class="progress-caption">${fmt(weekSum)}/${fmt(t.weeklyTarget)}${weekSt==='good'?'<span class="progress-check">✓</span>':''}</span>
+        <span class="progress-chev">›</span>
+      </button>
+      <button class="progress-block" id="monthRow">
+        <span class="progress-label">Month</span>
+        <span class="progress-track-lg"><span class="progress-fill-lg" style="width:${monthPct}%;background:${statusColor(monthSt)}"></span></span>
+        <span class="progress-caption">${fmt(monthSum)}/${fmt(t.monthlyTarget)}${monthSt==='good'?'<span class="progress-check">✓</span>':''}</span>
+        <span class="progress-chev">›</span>
+      </button>
+    </div>
+  `;
+}
+
+function bindDashboardEvents(){
+  document.getElementById('settingsBtn').onclick = openSettings;
+  document.getElementById('calendarBtn').onclick = openCalendarScreen;
+  document.getElementById('reportsBtn').onclick = openReportsScreen;
+  document.getElementById('saveTodayBtn').onclick = saveTodayRevenue;
+  document.getElementById('todayInput').addEventListener('keydown', e=>{ if(e.key==='Enter') saveTodayRevenue(); });
+  document.getElementById('weekRow').onclick = openWeekDetails;
+  document.getElementById('monthRow').onclick = ()=> openMonthDetails();
+}
+function saveTodayRevenue(){
+  const v = parseFloat(document.getElementById('todayInput').value);
+  const prev = data.dailyEntries[todayKey()];
+  const next = (!isNaN(v) && v>=0) ? v : undefined;
+  if(next===prev) return;
+
+  // Snapshot what's needed to detect a target being newly crossed by *this*
+  // save — computed before the write so "before" reflects the prior state.
+  const now = new Date();
+  const t = computeTargets(now);
+  const heroDate = new Date(todayKey()+'T00:00:00');
+  const heroWeight = weightForDow(data.workingDays, heroDate.getDay());
+  const heroTarget = computeDynamicTarget(heroDate).dynamicTarget * heroWeight;
+  const {start:wStart,end:wEnd} = getWeekRange(now);
+  const {start:mStart,end:mEnd} = monthRange(now);
+  const weekBefore = sumRevenueBetween(wStart,wEnd).total;
+  const monthBefore = sumRevenueBetween(mStart,mEnd).total;
+  const beforeVal = prev||0, afterVal = next||0;
+
+  if(next===undefined) delete data.dailyEntries[todayKey()];
+  else data.dailyEntries[todayKey()] = next;
+  saveData(data);
+
+  const weekAfter = sumRevenueBetween(wStart,wEnd).total;
+  const monthAfter = sumRevenueBetween(mStart,mEnd).total;
+
+  // Only celebrate a target that just crossed the line on THIS save — never
+  // one that was already met before the user touched anything, so reopening
+  // the app or navigating back doesn't replay the moment.
+  pendingCelebration = {
+    daily: heroWeight>0 && heroTarget>0 && beforeVal<heroTarget && afterVal>=heroTarget,
+    week: t.weeklyTarget>0 && weekBefore<t.weeklyTarget && weekAfter>=t.weeklyTarget,
+    month: t.monthlyTarget>0 && monthBefore<t.monthlyTarget && monthAfter>=t.monthlyTarget,
+  };
+  renderApp();
+}
+
+// Daily gets a brief ring pulse + a handful of small, brand-colored dots —
+// noticeable but understated, never a screen-covering burst. Week/Month are
+// checked in on, not stared at, so they get quieter still: a one-time soft
+// background glow on the row, plus a small checkmark that then just stays
+// (rendered in renderDashboard whenever that period's target is met).
+let pendingCelebration = null;
+function runPendingCelebration(){
+  if(!pendingCelebration) return;
+  const c = pendingCelebration;
+  pendingCelebration = null;
+  // Wait for the ring's own fill-in transition (--duration-motion) to finish
+  // before layering the celebration on top, so they don't visually collide.
+  setTimeout(()=>{
+    if(c.daily) celebrateRing();
+  }, 680);
+}
+function celebrateRing(){
+  const holder = document.querySelector('.ring-holder');
+  if(!holder) return;
+  holder.classList.add('ring-celebrate');
+
+  // A soft glow that blooms outward and fades — gives the burst a source to
+  // radiate from, rather than dots appearing to pop out of empty space.
+  const halo = document.createElement('span');
+  halo.className = 'celebrate-halo';
+  holder.appendChild(halo);
+  halo.addEventListener('animationend', ()=>halo.remove());
+
+  const rect = holder.getBoundingClientRect();
+  const edgeRadius = rect.width * 0.43; // roughly where the ring's own stroke sits
+  // The app's own palette is deliberately muted/professional — fine for the UI,
+  // but flat for a celebration. Confetti gets its own more vibrant, saturated
+  // set that stands out against it, same as real confetti isn't brand-colored.
+  const colors = ['#FFB020','#FF6B6B','#4DABF7','#63E6BE','#F783AC','#845EF7'];
+  const count = 12;
+  for(let i=0;i<count;i++){
+    const dot = document.createElement('span');
+    dot.className = 'confetti-dot';
+    const size = 4 + Math.random()*6; // varied sizes read livelier than uniform dots
+    dot.style.width = size+'px';
+    dot.style.height = size+'px';
+    dot.style.marginTop = (-size/2)+'px';
+    dot.style.marginLeft = (-size/2)+'px';
+    const angle = (Math.PI*2*i/count) + (Math.random()*0.5-0.25);
+    const travel = 95 + Math.random()*75; // a fuller, further-reaching burst
+    dot.style.setProperty('--sx', (Math.cos(angle)*edgeRadius)+'px');
+    dot.style.setProperty('--sy', (Math.sin(angle)*edgeRadius)+'px');
+    dot.style.setProperty('--tx', (Math.cos(angle)*(edgeRadius+travel))+'px');
+    dot.style.setProperty('--ty', (Math.sin(angle)*(edgeRadius+travel)-16)+'px'); // slight upward drift
+    dot.style.background = colors[i % colors.length];
+    dot.style.animationDelay = Math.round(Math.random()*90)+'ms'; // gentle stagger, scatter not lockstep
+    holder.appendChild(dot);
+    dot.addEventListener('animationend', ()=>dot.remove());
+  }
+  setTimeout(()=>holder.classList.remove('ring-celebrate'), 900);
+}
+
+
+// ---------- CALENDAR ----------
+let calMonth = new Date();
+
+function openCalendarScreen(){
+  calMonth = new Date();
+  renderCalendarScreen();
+}
+function renderCalendarScreen(){
+  document.getElementById('app').innerHTML = calendarScreenHTML(calMonth);
+  bindCalendarScreenEvents();
+}
+function dayStatus(iso){
+  let entry = data.dailyEntries[iso];
+  const date = new Date(iso+'T00:00:00');
+  const weight = weightForDow(data.workingDays, date.getDay());
+  if(entry===undefined){
+    // A past WORKING day with nothing logged is treated as 0 revenue for
+    // status purposes — shows an honest "behind" dot instead of a neutral
+    // "no entry" gray, so you don't have to open every past day just to
+    // type in a 0. Non-working days (already excluded from targets, so
+    // "behind" wouldn't mean anything) and today/future days (which
+    // haven't happened yet) are left as a neutral "no entry" dot.
+    if(iso < todayKey() && weight>0) entry = 0;
+    else return 'none';
+  }
+  const t = computeTargets(date);
+  const target = t.dailyTarget * weight;
+  const ratio = target>0 ? entry/target : (entry>0?1:0);
+  return statusFor(ratio);
+}
+function buildCalendarDays(monthDate){
+  const year = monthDate.getFullYear(), month = monthDate.getMonth();
+  const startDow = new Date(year,month,1).getDay();
+  const dim = daysInMonth(year,month);
+  const weeksNeeded = Math.ceil((startDow+dim)/7);
+  const gridStart = new Date(year, month, 1-startDow);
+  const cells = [];
+  for(let i=0;i<weeksNeeded*7;i++){
+    const d = new Date(gridStart); d.setDate(gridStart.getDate()+i);
+    cells.push({date:d, iso: todayKey(d), inMonth: d.getMonth()===month});
+  }
+  return cells;
+}
+function calDayCellHTML(cell){
+  const isToday = cell.iso === todayKey();
+  const status = dayStatus(cell.iso);
+  const hasNote = !!(data.dailyNotes && data.dailyNotes[cell.iso]);
+  return `<button class="cal-day ${cell.inMonth?'':'outside'} ${isToday?'today':''}" data-iso="${cell.iso}">
+    <span class="cal-day-num-wrap"><span class="cal-day-num">${cell.date.getDate()}</span>${hasNote?'<span class="cal-note-underline"></span>':''}</span>
+    <span class="cal-dot dot-${status}"></span>
+  </button>`;
+}
+function calendarScreenHTML(monthDate){
+  const cells = buildCalendarDays(monthDate);
+  const now = new Date();
+  const isPastMonth = monthDate.getFullYear()<now.getFullYear()
+    || (monthDate.getFullYear()===now.getFullYear() && monthDate.getMonth()<now.getMonth());
+  return `
+    <div class="cal-header">
+      <button class="icon-btn" id="calBack" aria-label="Back">‹</button>
+      <div class="cal-month-nav">
+        <button class="cal-nav-btn" id="calPrev">‹</button>
+        <div class="cal-month-title">${monthDate.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</div>
+        <button class="cal-nav-btn" id="calNext">›</button>
+      </div>
+      ${isPastMonth ? `
+      <button class="icon-btn" id="calExport" aria-label="Export month as PDF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>
+        </svg>
+      </button>
+      ` : `<div style="width:44px;"></div>`}
+    </div>
+    <div class="card cal-card">
+      <div class="cal-weekdays">${DAY_NAMES.map(d=>`<span>${d[0]}</span>`).join('')}</div>
+      <div class="cal-grid">${cells.map(calDayCellHTML).join('')}</div>
+    </div>
+    <div class="cal-legend">
+      <span><span class="cal-dot dot-good"></span>On target</span>
+      <span><span class="cal-dot dot-near"></span>Close</span>
+      <span><span class="cal-dot dot-warn"></span>Behind</span>
+      <span><span class="cal-dot dot-bad"></span>Far behind</span>
+      <span><span class="cal-dot dot-none"></span>No entry</span>
+      <span><span class="cal-legend-underline"></span>Has note</span>
+    </div>
+    <button class="btn btn-ghost" style="margin-top:var(--sp-lg);" id="calMonthSummary">View month summary</button>
+  `;
+}
+function bindCalendarScreenEvents(){
+  document.getElementById('calBack').onclick = renderApp;
+  document.getElementById('calPrev').onclick = ()=>{ calMonth.setMonth(calMonth.getMonth()-1); renderCalendarScreen(); };
+  document.getElementById('calNext').onclick = ()=>{ calMonth.setMonth(calMonth.getMonth()+1); renderCalendarScreen(); };
+  document.getElementById('calMonthSummary').onclick = ()=> openMonthDetails(calMonth);
+  const calExportBtn = document.getElementById('calExport');
+  if(calExportBtn) calExportBtn.onclick = ()=> exportMonthPDF(calMonth);
+  document.querySelectorAll('.cal-day').forEach(btn=>{
+    btn.onclick = ()=> openDayEditor(btn.dataset.iso);
+  });
+}
+// Uses the browser/webview's own print-to-PDF rather than bundling an external
+// PDF library — keeps the app dependency-free and fully offline, consistent
+// with the rest of it. The "Export" tap builds a clean, print-only ledger view
+// and hands off to window.print(), where the user (or the OS's print sheet on
+// mobile) saves it as an actual PDF file.
+function exportMonthPDF(monthDate){
+  const t = computeTargets(monthDate);
+  const monthLabel = monthDate.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const {start, end} = monthRange(monthDate);
+  const {total} = sumRevenueBetween(start, end);
+  const totalUC = totalUnexpectedCosts(monthDate);
+  const profit = total*t.marginPct - t.fixed - totalUC;
+  const progressPct = t.monthlyTarget>0 ? Math.round(Math.min(100,(total/t.monthlyTarget)*100)) : 0;
+
+  // vs last month — same comparison already used in Reports, so the PDF and
+  // the in-app trend view never disagree about what "growth" means here.
+  const lastMonthDate = new Date(monthDate.getFullYear(), monthDate.getMonth()-1, 1);
+  const {start:lStart, end:lEnd} = monthRange(lastMonthDate);
+  const lastTotal = sumRevenueBetween(lStart, lEnd).total;
+  let deltaHTML = '';
+  if(lastTotal>0){
+    const pct = Math.round(((total-lastTotal)/lastTotal)*100);
+    const color = pct>=0 ? '#3FA66B' : '#C06459';
+    deltaHTML = `<span style="color:${color};font-weight:700;">${pct>=0?'+':''}${pct}%</span> vs ${fmt(lastTotal)} ${data.currency} in ${lastMonthDate.toLocaleDateString('en-US',{month:'long'})}`;
+  }
+
+  document.getElementById('printArea').innerHTML = `
+    <div class="print-page">
+      <div class="print-h1">${escapeHtml(data.businessName||'Your Business')}</div>
+      <div class="print-sub">${monthLabel} — monthly statement</div>
+
+      <div class="print-headline">
+        <div class="print-headline-label">Revenue</div>
+        <div class="print-headline-value">${fmt(total)} ${data.currency}</div>
+        ${deltaHTML ? `<div class="print-headline-sub">${deltaHTML}</div>` : ''}
+      </div>
+      <div class="print-headline print-headline-secondary">
+        <div class="print-headline-label">Profit</div>
+        <div class="print-headline-value">${fmt(profit)} ${data.currency}</div>
+      </div>
+
+      <div class="print-stats">
+        <div><div class="print-stat-label">Target</div><div class="print-stat-value">${fmt(t.monthlyTarget)} ${data.currency}</div></div>
+        <div><div class="print-stat-label">Progress</div><div class="print-stat-value">${progressPct}%</div></div>
+        <div><div class="print-stat-label">Fixed costs</div><div class="print-stat-value">${fmt(t.fixed)} ${data.currency}</div></div>
+        <div><div class="print-stat-label">Unexpected costs</div><div class="print-stat-value">${fmt(totalUC)} ${data.currency}</div></div>
+      </div>
+
+      <div class="print-footer">Generated ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}.</div>
+    </div>
+  `;
+  window.print();
+}
+
+function openDayEditor(iso){
+  const date = new Date(iso+'T00:00:00');
+  const label = date.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
+  const val = data.dailyEntries[iso];
+  const note = (data.dailyNotes && data.dailyNotes[iso]) || '';
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="subtle-title">${label}</div>
+    <div class="field"><label>Revenue (${data.currency})</label><input type="text" inputmode="decimal" id="dayRevenueInput" placeholder="0" value="${val!==undefined?val:''}"></div>
+    <div class="field" style="margin-bottom:0;"><label>Notes (optional)</label><input type="text" id="dayNoteInput" placeholder="e.g. Public holiday" value="${escapeHtml(note)}"></div>
+    <div class="btn-row" style="margin-top:20px;">
+      <button class="btn btn-ghost" id="cancelDay">Cancel</button>
+      <button class="btn" id="saveDay">Save</button>
+    </div>
+  `);
+  document.getElementById('cancelDay').onclick = closeModal;
+  document.getElementById('saveDay').onclick = ()=>{
+    const v = parseFloat(document.getElementById('dayRevenueInput').value);
+    const noteVal = document.getElementById('dayNoteInput').value.trim();
+    if(!isNaN(v) && v>=0) data.dailyEntries[iso] = v;
+    else delete data.dailyEntries[iso];
+    if(!data.dailyNotes) data.dailyNotes = {};
+    if(noteVal) data.dailyNotes[iso] = noteVal;
+    else delete data.dailyNotes[iso];
+    saveData(data);
+    closeModal();
+    renderCalendarScreen();
+  };
+}
+
+// ---------- REPORTS ----------
+let reportsMetric = 'revenue';
+function monthlyMetricSeries(metric, n){
+  const revTotals = {};
+  Object.entries(data.dailyEntries||{}).forEach(([iso,val])=>{
+    const key = iso.slice(0,7);
+    revTotals[key] = (revTotals[key]||0) + (val||0);
+  });
+  const now = new Date();
+  const months = [];
+  for(let i=n-1;i>=0;i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    const revenue = revTotals[key]||0;
+    const hasData = revTotals[key]!==undefined;
+    const t = computeTargets(d);
+    let value = revenue;
+    if(metric==='profit'){
+      const uc = totalUnexpectedCosts(d);
+      value = revenue*t.marginPct - t.fixed - uc;
+    }
+    months.push({
+      key,
+      label: d.toLocaleDateString('en-US',{month:'short'}),
+      full: d.toLocaleDateString('en-US',{month:'long',year:'numeric'}),
+      value,
+      revenue,
+      monthlyTarget: t.monthlyTarget,
+      hasData
+    });
+  }
+  return months;
+}
+// Highlights surface things the bar chart alone can't: which month actually
+// Highlights surface things the bar chart alone can't: which month actually
+// led, and how often the underlying target was actually met — neither is
+// duplicated anywhere else on this screen.
+function computeReportHighlights(metric, months){
+  const withData = months.filter(m=>m.hasData);
+  if(withData.length===0) return null;
+
+  const best = withData.reduce((a,b)=> b.value>a.value ? b : a);
+  const worst = withData.reduce((a,b)=> b.value<a.value ? b : a);
+  const wins = withData.filter(m => metric==='profit' ? m.value>=0 : m.revenue>=m.monthlyTarget).length;
+
+  return { best, worst, wins, total: withData.length };
+}
+function openReportsScreen(){ renderReportsScreen(); }
+function renderReportsScreen(){
+  document.getElementById('app').innerHTML = reportsScreenHTML();
+  bindReportsScreenEvents();
+}
+// Builds the revenue/profit bar chart for any set of months — shared by
+// Reports (6 months) and Year Wrap (12 months) so there's one chart
+// implementation, not two copies that could drift apart.
+function buildMonthBarsHTML(months, isProfit){
+  if(!isProfit){
+    const max = Math.max(1, ...months.map(m=>m.value));
+    return `<div class="report-bars">${months.map((m,i)=>{
+      const h = Math.max(3, Math.round((m.value/max)*100));
+      const isCurrent = i===months.length-1;
+      return `
+        <div class="report-bar-col">
+          <span class="report-bar-value">${m.value>0?fmt(m.value):''}</span>
+          <div class="report-bar${isCurrent?' current':''}" style="height:${h}%"></div>
+          <span class="report-bar-label">${m.label}</span>
+        </div>
+      `;
+    }).join('')}</div>`;
+  }
+  const maxPos = Math.max(0, ...months.map(m=>m.value));
+  const maxNeg = Math.max(0, ...months.map(m=>-m.value));
+  const range = maxPos+maxNeg;
+  const chartPx = 100;
+  const posArea = range>0 ? Math.round((maxPos/range)*chartPx) : chartPx;
+  const negArea = chartPx-posArea;
+  return `<div class="report-bars profit-mode">${months.map((m,i)=>{
+    const isCurrent = i===months.length-1;
+    const posH = m.value>0 && maxPos>0 ? Math.max(3,Math.round((m.value/maxPos)*posArea)) : 0;
+    const negH = m.value<0 && maxNeg>0 ? Math.max(3,Math.round((-m.value/maxNeg)*negArea)) : 0;
+    return `
+      <div class="profit-bar-col">
+        <span class="profit-bar-value${m.value<0?' negative':''}">${m.value!==0?fmt(m.value):''}</span>
+        <div class="profit-bar-chart" style="height:${chartPx}px;">
+          <div class="profit-bar-pos-wrap" style="height:${posArea}px;">
+            <div class="profit-bar-fill pos${isCurrent?' current':''}" style="height:${posH}px;"></div>
+          </div>
+          <div class="profit-bar-baseline"></div>
+          <div class="profit-bar-neg-wrap" style="height:${negArea}px;">
+            <div class="profit-bar-fill neg${isCurrent?' current':''}" style="height:${negH}px;"></div>
+          </div>
+        </div>
+        <span class="report-bar-label" style="margin-top:6px;">${m.label}</span>
+      </div>
+    `;
+  }).join('')}</div>`;
+}
+function reportsScreenHTML(){
+  const metric = reportsMetric;
+  const months = monthlyMetricSeries(metric, 6);
+  const monthsWithData = months.filter(m=>m.hasData).length;
+  const thisMonth = months[months.length-1];
+  const lastMonth = months[months.length-2];
+  const isProfit = metric==='profit';
+  const metricLabel = isProfit ? 'Profit' : 'Revenue';
+
+  let headlineHTML;
+  if(monthsWithData===0){
+    headlineHTML = `<div class="report-empty">No revenue logged yet. Once you start adding daily entries, this is where you'll see your trend.</div>`;
+  } else {
+    let deltaHTML = '';
+    if(lastMonth && lastMonth.hasData && lastMonth.value!==0){
+      const pct = Math.round(((thisMonth.value-lastMonth.value)/Math.abs(lastMonth.value))*100);
+      const dir = pct>=0 ? 'up' : 'down';
+      deltaHTML = `<span class="report-headline-delta ${dir}">${pct>=0?'+':''}${pct}%</span>`;
+    }
+    const subParts = [];
+    if(lastMonth && lastMonth.hasData) subParts.push(`vs ${fmt(lastMonth.value)} ${data.currency} last month`);
+    else subParts.push('Check back next month to see a comparison');
+    if(isProfit) subParts.push('estimated from your margin and costs');
+    headlineHTML = `
+      <div class="report-headline">
+        <span class="report-headline-label">${metricLabel} this month</span>
+        <div class="report-headline-value">
+          <span class="report-headline-figure">${fmt(thisMonth.value)} ${data.currency}</span>
+          ${deltaHTML}
+        </div>
+        <span class="report-headline-sub">${subParts.join(' · ')}</span>
+      </div>
+    `;
+  }
+
+  const barsHTML = buildMonthBarsHTML(months, isProfit);
+
+  let highlightsHTML = '';
+  if(monthsWithData>=1){
+    const h = computeReportHighlights(metric, months);
+    highlightsHTML = `
+      <div class="report-section-label">Highlights</div>
+      <div class="report-highlights">
+        ${monthsWithData>=2 ? `
+        <div class="report-highlight">
+          <span class="report-highlight-label">Best month</span>
+          <span class="report-highlight-value">${h.best.full} · ${fmt(h.best.value)} ${data.currency}</span>
+        </div>
+        ` : ''}
+        <div class="report-highlight">
+          <span class="report-highlight-label">${isProfit?'Months without a loss':'Months hitting target'}</span>
+          <span class="report-highlight-value">${h.wins} of ${h.total}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="cal-header">
+      <button class="icon-btn" id="reportsBack" aria-label="Back">‹</button>
+      <div class="cal-month-title">Reports</div>
+      <div style="width:44px;"></div>
+    </div>
+    <div class="card">
+      <div class="report-toggle">
+        <button class="report-toggle-btn${!isProfit?' active':''}" id="metricRevenueBtn">Revenue</button>
+        <button class="report-toggle-btn${isProfit?' active':''}" id="metricProfitBtn">Profit</button>
+      </div>
+      ${headlineHTML}
+      ${monthsWithData>0 ? `
+        <div class="report-section-label">Last 6 months</div>
+        ${barsHTML}
+      ` : ''}
+      ${highlightsHTML}
+      <button class="link-btn" id="viewYearBtn">View your year →</button>
+    </div>
+  `;
+}
+function bindReportsScreenEvents(){
+  document.getElementById('reportsBack').onclick = renderApp;
+  document.getElementById('metricRevenueBtn').onclick = ()=>{ reportsMetric='revenue'; renderReportsScreen(); };
+  document.getElementById('metricProfitBtn').onclick = ()=>{ reportsMetric='profit'; renderReportsScreen(); };
+  document.getElementById('viewYearBtn').onclick = openYearWrapScreen;
+}
+
+// ---------- YEAR WRAP ----------
+// A rolling last-12-months view, not a fixed Jan–Dec calendar year — that
+// way it's meaningful whenever someone opens it, not just in January, and
+// nobody sees a mostly-empty "year" if they started using the app in March.
+// Deliberately reuses the same metric (revenue/profit) selected in Reports,
+// and the same monthlyMetricSeries/highlights logic — this is a continuation
+// of Reports at a longer time scale, not a separate feature with its own rules.
+function openYearWrapScreen(){ renderYearWrapScreen(); }
+function renderYearWrapScreen(){
+  document.getElementById('app').innerHTML = yearWrapScreenHTML();
+  bindYearWrapScreenEvents();
+}
+function yearWrapScreenHTML(){
+  const metric = reportsMetric;
+  const isProfit = metric==='profit';
+  const metricLabel = isProfit ? 'Profit' : 'Revenue';
+  const months = monthlyMetricSeries(metric, 12);
+  const withData = months.filter(m=>m.hasData);
+
+  let bodyHTML;
+  if(withData.length===0){
+    bodyHTML = `<div class="empty-state">
+      <div class="empty-state-title">Nothing to look back on yet</div>
+      <div class="empty-state-desc">Once you've logged a few months, this is where you'll see the year taking shape.</div>
+    </div>`;
+  } else {
+    const h = computeReportHighlights(metric, months);
+    const total = withData.reduce((sum,m)=>sum+m.value, 0);
+    const barsHTML = buildMonthBarsHTML(months, isProfit);
+    const lc = computeLoggingConsistency();
+    const lcPct = lc.totalWD>0 ? Math.round((lc.loggedWD/lc.totalWD)*100) : null;
+
+    bodyHTML = `
+      <div class="card">
+        <div class="report-section-label" style="margin-top:0;">The shape of your year</div>
+        ${barsHTML}
+      </div>
+      <div class="year-wrap-card">
+        <div class="year-wrap-label">${metricLabel}, last 12 months</div>
+        <div class="year-wrap-value">${fmt(total)} ${data.currency}</div>
+        <div class="year-wrap-sub">across ${withData.length} month${withData.length===1?'':'s'} tracked</div>
+      </div>
+      <div class="year-wrap-card">
+        <div class="year-wrap-label">Best month</div>
+        <div class="year-wrap-value">${fmt(h.best.value)} ${data.currency}</div>
+        <div class="year-wrap-sub">${h.best.full}</div>
+      </div>
+      ${withData.length>=2 ? `
+      <div class="year-wrap-card">
+        <div class="year-wrap-label">Slowest month</div>
+        <div class="year-wrap-value">${fmt(h.worst.value)} ${data.currency}</div>
+        <div class="year-wrap-sub">${h.worst.full}</div>
+      </div>
+      ` : ''}
+      <div class="year-wrap-card">
+        <div class="year-wrap-label">${isProfit?'Months without a loss':'Months hitting target'}</div>
+        <div class="year-wrap-value">${h.wins} of ${h.total}</div>
+        <div class="year-wrap-sub">${Math.round((h.wins/h.total)*100)}% of tracked months</div>
+      </div>
+      ${lcPct!==null ? `
+      <div class="year-wrap-card">
+        <div class="year-wrap-label">Logging consistency</div>
+        <div class="year-wrap-value">${lcPct}%</div>
+        <div class="year-wrap-sub">${fmt(lc.loggedWD)} of ${fmt(lc.totalWD)} working days logged</div>
+      </div>
+      ` : ''}
+    `;
+  }
+
+  return `
+    <div class="cal-header">
+      <button class="icon-btn" id="yearWrapBack" aria-label="Back">‹</button>
+      <div class="cal-month-title">Your year</div>
+      <div style="width:44px;"></div>
+    </div>
+    ${bodyHTML}
+  `;
+}
+function bindYearWrapScreenEvents(){
+  document.getElementById('yearWrapBack').onclick = renderReportsScreen;
+}
+
+// ---------- DETAIL SHEETS (one tap deeper) ----------
+let lastFocusedBeforeModal = null;
+function closeModal(){
+  document.getElementById('modalBg').classList.remove('active');
+  // Return focus to whatever triggered the modal, rather than leaving it on
+  // (or defaulting to) an element the user can no longer see the context for.
+  if(lastFocusedBeforeModal && document.body.contains(lastFocusedBeforeModal)){
+    lastFocusedBeforeModal.focus({preventScroll:true});
+  }
+  lastFocusedBeforeModal = null;
+}
+function openModal(html){
+  lastFocusedBeforeModal = document.activeElement;
+  const sheet = document.getElementById('modalSheet');
+  sheet.innerHTML = html;
+  document.getElementById('modalBg').classList.add('active');
+  // Move focus into the sheet so keyboard and screen-reader users land inside
+  // the dialog they just opened, not on whatever was behind it.
+  const focusable = sheet.querySelector('input, select, textarea, button, [tabindex]');
+  if(focusable) focusable.focus({preventScroll:true});
+  else { sheet.setAttribute('tabindex','-1'); sheet.focus({preventScroll:true}); }
+}
+// Escape dismisses the open modal (matches native dialog behavior); it never
+// forces a navigation, so whatever full-screen view was open underneath
+// (Dashboard, Calendar, Reports) is left exactly as it was.
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Escape') return;
+  const bg = document.getElementById('modalBg');
+  if(bg && bg.classList.contains('active')) closeModal();
+});
+// Tapping the dimmed backdrop (not the sheet itself) is a standard way to
+// dismiss a bottom sheet without hunting for a close button.
+document.getElementById('modalBg').addEventListener('mousedown', function(e){
+  if(e.target === this) closeModal();
+});
+// Keeps Tab cycling inside the open modal instead of escaping into the
+// (invisible-behind-the-overlay) page content.
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Tab') return;
+  const bg = document.getElementById('modalBg');
+  if(!bg || !bg.classList.contains('active')) return;
+  const sheet = document.getElementById('modalSheet');
+  const focusables = Array.from(sheet.querySelectorAll('input, select, textarea, button, [tabindex]'))
+    .filter(el => !el.disabled && el.offsetParent !== null);
+  if(focusables.length === 0) return;
+  const first = focusables[0], last = focusables[focusables.length-1];
+  if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+});
+
+
+function openWeekDetails(){
+  const now = new Date();
+  const t = computeTargets(now);
+  const {start,end} = getWeekRange(now);
+  const {total, days} = sumRevenueBetween(start,end);
+  const cappedNow = now<end ? now : end;
+  // Floored at 1, not a near-zero epsilon: if no working day has elapsed yet
+  // (e.g. today is a day off and revenue was still logged), dividing by a
+  // near-zero weight would multiply that revenue by ~10,000x. Treating the
+  // elapsed weight as "at least one day's worth" keeps the average sane.
+  const elapsedWeight = Math.max(workingWeightBetween(start, cappedNow, data.workingDays), 1);
+  const avg = total/elapsedWeight;
+  let best=null, worst=null;
+  days.forEach(d=>{ if(!best||d.val>best.val) best=d; if(!worst||d.val<worst.val) worst=d; });
+  const pctDone = t.weeklyTarget>0 ? Math.round((total/t.weeklyTarget)*100) : 0;
+
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="subtle-title">Week of ${start.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${end.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>
+    ${days.length===0 ? `<div class="empty-state">
+      <div class="empty-state-title">No entries yet this week</div>
+      <div class="empty-state-desc">Log a day from the dashboard or the calendar and your weekly progress will show up here.</div>
+    </div>` : `
+    <div class="row"><span class="rlabel">Revenue</span><span class="rvalue">${fmt(total)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">Target</span><span class="rvalue">${fmt(t.weeklyTarget)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">Completed</span><span class="rvalue">${pctDone}%</span></div>
+    <div class="row"><span class="rlabel">Remaining</span><span class="rvalue">${fmt(Math.max(t.weeklyTarget-total,0))} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">Average daily</span><span class="rvalue">${fmt(avg)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">Best day</span><span class="rvalue">${best?fmt(best.val)+' · '+niceDate(best.iso):'—'}</span></div>
+    <div class="row"><span class="rlabel">Lowest day</span><span class="rvalue">${worst?fmt(worst.val)+' · '+niceDate(worst.iso):'—'}</span></div>
+    `}
+    <button class="btn" style="margin-top:18px;" id="closeDetail">Close</button>
+  `);
+  document.getElementById('closeDetail').onclick = closeModal;
+}
+
+function openMonthDetails(monthDate){
+  const now = monthDate ? new Date(monthDate) : new Date();
+  const t = computeTargets(now);
+  const {start,end} = monthRange(now);
+  const {total} = sumRevenueBetween(start,end);
+  const totalUC = totalUnexpectedCosts(now);
+  const profit = total*t.marginPct - t.fixed - totalUC;
+  const progressPct = Math.round(Math.min(100, (total/(t.monthlyTarget||1))*100));
+
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="subtle-title">${now.toLocaleDateString('en-US',{month:'long', year:'numeric'})}</div>
+    <div class="row"><span class="rlabel">Revenue</span><span class="rvalue">${fmt(total)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">Monthly target${t.salaryGoal>0?' (incl. salary goal)':''}</span><span class="rvalue">${fmt(t.monthlyTarget)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">Planned daily target</span><span class="rvalue">${fmt(t.dailyTarget)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">Remaining</span><span class="rvalue">${fmt(Math.max(t.monthlyTarget-total,0))} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">Progress</span><span class="rvalue">${progressPct}%</span></div>
+    ${t.salaryGoal>0 ? `<div class="row"><span class="rlabel">Break-even only</span><span class="rvalue">${fmt(t.breakevenMonthly)} ${data.currency}</span></div>` : ''}
+    <div class="row"><span class="rlabel">Fixed costs</span><span class="rvalue">${fmt(t.fixed)} ${data.currency}</span></div>
+    <div class="row" id="rowUnexpectedCosts" style="cursor:pointer;"><span class="rlabel">Unexpected costs</span><span class="rvalue">${fmt(totalUC)} ${data.currency} <span style="color:var(--text-faint);">›</span></span></div>
+    <div class="row"><span class="rlabel">Estimated profit</span><span class="rvalue">${fmt(profit)} ${data.currency}</span></div>
+    <button class="btn" style="margin-top:18px;" id="closeDetail">Close</button>
+  `);
+  document.getElementById('closeDetail').onclick = closeModal;
+  document.getElementById('rowUnexpectedCosts').onclick = ()=> openUnexpectedCosts(now);
+}
+
+function openUnexpectedCosts(monthDate){
+  const now = monthDate ? new Date(monthDate) : new Date();
+  const list = getUnexpectedCosts(now);
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="backUC">←</button>
+      <div class="subtle-title">Unexpected costs</div>
+    </div>
+    <div class="subtle-desc">${now.toLocaleDateString('en-US',{month:'long', year:'numeric'})}</div>
+    ${list.length ? `<div class="card" style="padding:6px 16px;" id="ucListCard">
+      ${list.map(c=>`
+        <div class="cost-row custom" data-id="${c.id}">
+          <input type="text" class="cost-name-input" placeholder="Description" value="${escapeHtml(c.name||'')}">
+          <input type="text" inputmode="decimal" class="cost-amount" placeholder="0" value="${c.amount||''}">
+          <button class="cost-remove" data-remove="${c.id}">×</button>
+        </div>`).join('')}
+    </div>` : `<div class="empty-state" id="ucEmpty">
+      <div class="empty-state-title">Nothing here yet</div>
+      <div class="empty-state-desc">Log anything outside your usual fixed costs — a repair, an unplanned supply run, a one-off fee — and it'll factor into this month's estimated profit.</div>
+    </div>`}
+    <div class="add-link" id="addUC">+ Add cost</div>
+    <button class="btn" style="margin-top:20px;" id="closeUC">Close</button>
+  `);
+  document.getElementById('backUC').onclick = ()=> openMonthDetails(now);
+  document.getElementById('closeUC').onclick = ()=> openMonthDetails(now);
+  document.getElementById('addUC').onclick = ()=>{
+    const key = unexpectedCostsMonthKey(now);
+    if(!data.unexpectedCosts) data.unexpectedCosts = {};
+    if(!data.unexpectedCosts[key]) data.unexpectedCosts[key] = [];
+    data.unexpectedCosts[key].push({id:'uc_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name:'', amount:''});
+    saveData(data);
+    openUnexpectedCosts(now);
+  };
+  document.querySelectorAll('#ucListCard .cost-row').forEach(row=>{
+    const id = row.dataset.id;
+    const key = unexpectedCostsMonthKey(now);
+    const nameInput = row.querySelector('.cost-name-input');
+    const amountInput = row.querySelector('.cost-amount');
+    const update = ()=>{
+      const item = (data.unexpectedCosts[key]||[]).find(c=>c.id===id);
+      if(!item) return;
+      item.name = nameInput.value.trim();
+      item.amount = parseFloat(amountInput.value)||0;
+      saveData(data);
+    };
+    nameInput.onchange = update;
+    amountInput.onchange = update;
+    row.querySelector('.cost-remove').onclick = ()=>{
+      data.unexpectedCosts[key] = getUnexpectedCosts(now).filter(c=>c.id!==id);
+      saveData(data);
+      openUnexpectedCosts(now);
+    };
+  });
+}
+
+// ---------- SETTINGS ----------
+function openSettings(){
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="closeMainSettings" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="6" y1="6" x2="18" y2="18"/>
+          <line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+      </button>
+      <div class="subtle-title">Settings</div>
+    </div>
+    <div class="subtle-desc">Manage your business configuration and targets.</div>
+    <div class="settings-list" style="margin-bottom:var(--sp-lg);">
+      <div class="settings-item" id="stAppearance"><span>Appearance</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stFixed"><span>Fixed costs &amp; salary goal</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stSchedule"><span>Working days</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stMargin"><span>Update monthly margin</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stBusiness"><span>Business name &amp; currency</span><span class="chev">›</span></div>
+    </div>
+    <div class="report-section-label" style="margin-top:0;">Backup</div>
+    <div class="settings-list" style="margin-bottom:var(--sp-lg);">
+      <div class="settings-item" id="stExport"><span>Export data</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stImport"><span>Import data</span><span class="chev">›</span></div>
+    </div>
+    <button class="btn" style="background:var(--attention);" id="stReset">Reset all data</button>
+    <div class="about-note">Data is stored only on this device.</div>
+  `);
+  document.getElementById('closeMainSettings').onclick = ()=>{ closeModal(); renderApp(); };
+  document.getElementById('stAppearance').onclick = openThemeEdit;
+  document.getElementById('stFixed').onclick = openFixedCostsEdit;
+  document.getElementById('stSchedule').onclick = openScheduleEdit;
+  document.getElementById('stMargin').onclick = openMonthlyUpdate;
+  document.getElementById('stBusiness').onclick = openBusinessEdit;
+  document.getElementById('stExport').onclick = exportDataJSON;
+  document.getElementById('stImport').onclick = openBackupImport;
+  document.getElementById('stReset').onclick = openResetConfirm;
+}
+
+// Plain browser download for now — the same approach as the PDF export.
+// Once this is wrapped natively, this is expected to swap to Capacitor's
+// Filesystem/Share plugins for a proper native share sheet, same as the PDF.
+function exportDataJSON(){
+  const payload = { app:'mezian', exportedAt:new Date().toISOString(), data:data };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mezian-backup-${todayKey()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+function openBackupImport(){
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="backImport">←</button>
+      <div class="subtle-title">Import data</div>
+    </div>
+    <div class="subtle-desc">Choose a backup file exported from this app. This replaces everything currently on this device — your current data isn't kept unless you've exported it separately first.</div>
+    <input type="file" accept="application/json" id="importFileInput" style="margin:var(--sp-md) 0;width:100%;">
+    <div id="importPreview"></div>
+    <div class="btn-row" style="margin-top:var(--sp-xl);">
+      <button class="btn btn-ghost" id="cancelImport">Cancel</button>
+      <button class="btn" id="confirmImport" style="background:var(--attention);opacity:0.5;pointer-events:none;">Replace all data</button>
+    </div>
+  `);
+  document.getElementById('backImport').onclick = openSettings;
+  document.getElementById('cancelImport').onclick = openSettings;
+  let pendingImportData = null;
+  const fileInput = document.getElementById('importFileInput');
+  const preview = document.getElementById('importPreview');
+  const confirmBtn = document.getElementById('confirmImport');
+  fileInput.addEventListener('change', ()=>{
+    const file = fileInput.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const parsed = JSON.parse(reader.result);
+        const incoming = (parsed && parsed.data) ? parsed.data : parsed; // tolerate a raw data object too
+        if(!incoming || typeof incoming!=='object' || !incoming.dailyEntries || !Array.isArray(incoming.fixedCosts)){
+          throw new Error('not a recognized backup file');
+        }
+        pendingImportData = incoming;
+        const entryCount = Object.keys(incoming.dailyEntries||{}).length;
+        preview.innerHTML = `<div class="field-hint" style="margin-top:var(--sp-sm);">Looks like a valid backup — ${entryCount} logged day${entryCount===1?'':'s'} for "${escapeHtml(incoming.businessName||'your business')}".</div>`;
+        confirmBtn.style.opacity = '1'; confirmBtn.style.pointerEvents = 'auto';
+      }catch(e){
+        pendingImportData = null;
+        preview.innerHTML = `<div class="field-hint" style="color:var(--attention);margin-top:var(--sp-sm);">This doesn't look like a valid Mezian backup file.</div>`;
+        confirmBtn.style.opacity = '0.5'; confirmBtn.style.pointerEvents = 'none';
+      }
+    };
+    reader.readAsText(file);
+  });
+  confirmBtn.onclick = ()=>{
+    if(!pendingImportData) return;
+    data = pendingImportData;
+    saveData(data);
+    closeModal();
+    renderApp();
+  };
+}
+
+function openThemeEdit(){
+  const current = getThemePref();
+  const options = [
+    {value:'system', label:'System', sub:'Matches your device setting'},
+    {value:'light', label:'Light', sub:''},
+    {value:'dark', label:'Dark', sub:''}
+  ];
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="backTheme">←</button>
+      <div class="subtle-title">Appearance</div>
+    </div>
+    <div class="subtle-desc">Choose how the app looks on this device.</div>
+    <div class="settings-list" id="themeOptions" style="margin-bottom:var(--sp-lg);">
+      ${options.map(o=>`
+        <div class="settings-item" data-theme-value="${o.value}">
+          <span>${o.label}${o.sub?`<div style="font-size:11px;font-weight:400;color:var(--text-faint);margin-top:2px;">${o.sub}</div>`:''}</span>
+          <span class="chev" style="color:var(--brand);">${current===o.value?'✓':''}</span>
+        </div>`).join('')}
+    </div>
+  `);
+  document.getElementById('backTheme').onclick = openSettings;
+  document.querySelectorAll('#themeOptions .settings-item').forEach(item=>{
+    item.onclick = ()=>{ setThemePref(item.dataset.themeValue); openThemeEdit(); };
+  });
+}
+
+function openResetConfirm(){
+  const entryCount = Object.keys(data.dailyEntries||{}).length;
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="backReset">←</button>
+      <div class="subtle-title">Reset all data</div>
+    </div>
+    <div class="subtle-desc">This permanently deletes ${entryCount} logged day${entryCount===1?'':'s'} of revenue, your fixed costs, targets, and settings, and takes you back to setup. This cannot be undone.</div>
+    <div class="field" style="margin-bottom:0;">
+      <label>Type DELETE to confirm</label>
+      <input type="text" id="resetConfirmInput" placeholder="DELETE" autocapitalize="off" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="btn-row" style="margin-top:var(--sp-xl);">
+      <button class="btn btn-ghost" id="cancelReset">Cancel</button>
+      <button class="btn" id="confirmReset" style="background:var(--attention);opacity:0.5;pointer-events:none;">Delete everything</button>
+    </div>
+  `);
+  document.getElementById('backReset').onclick = openSettings;
+  document.getElementById('cancelReset').onclick = openSettings;
+  const input = document.getElementById('resetConfirmInput');
+  const confirmBtn = document.getElementById('confirmReset');
+  input.addEventListener('input', ()=>{
+    const match = input.value === 'DELETE';
+    confirmBtn.style.opacity = match ? '1' : '0.5';
+    confirmBtn.style.pointerEvents = match ? 'auto' : 'none';
+  });
+  confirmBtn.onclick = ()=>{
+    if(input.value !== 'DELETE') return;
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+    data = null;
+    closeModal();
+    renderApp();
+  };
+}
+
+function openBusinessEdit(){
+  const hasEntries = Object.keys(data.dailyEntries||{}).length > 0;
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="backBiz">←</button>
+      <div class="subtle-title">Business</div>
+    </div>
+    <div class="field"><label>Business name</label><input type="text" id="bizName" value="${escapeHtml(data.businessName||'')}"></div>
+    <div class="field" style="margin-bottom:0;"><label>Currency</label>
+      ${hasEntries ? `
+        <div class="locked-field">${data.currency}</div>
+        <div class="field-hint">Currency is locked once you've logged revenue — switching it wouldn't convert past entries, only relabel them.</div>
+      ` : `
+        <select id="bizCurrency">${CURRENCIES.map(c=>`<option value="${c}" ${c===data.currency?'selected':''}>${c}</option>`).join('')}</select>
+      `}
+    </div>
+    <button class="btn" style="margin-top:var(--sp-xl);" id="saveBiz">Save changes</button>
+  `);
+  document.getElementById('backBiz').onclick = openSettings;
+  document.getElementById('saveBiz').onclick = ()=>{
+    data.businessName = document.getElementById('bizName').value.trim();
+    if(!hasEntries){
+      const sel = document.getElementById('bizCurrency');
+      if(sel) data.currency = sel.value;
+    }
+    saveData(data); openSettings();
+  };
+}
+
+function openScheduleEdit(){
+  const draft = Object.assign({}, data.workingDays);
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="backSchedule">←</button>
+      <div class="subtle-title">Working days</div>
+    </div>
+    <div class="subtle-desc">Choose which days you typically work.</div>
+    <div class="card" style="padding:var(--sp-lg) var(--sp-lg); margin-bottom:var(--sp-xl);">
+      <div class="day-pills" id="scheduleDayPills"></div>
+    </div>
+    <button class="btn" id="saveSchedule">Save changes</button>
+  `);
+  bindDayPills('scheduleDayPills', draft);
+  document.getElementById('backSchedule').onclick = openSettings;
+  document.getElementById('saveSchedule').onclick = ()=>{
+    if(Object.values(draft).every(w=>!w)){ alert('Pick at least one working day.'); return; }
+    data.workingDays = draft; saveData(data); openSettings();
+  };
+}
+function dayPillsMarkup(weights){
+  return DAY_NAMES.map((d,i)=>`<div class="day-pill ${weights[i]?'on':''}" data-day="${i}">${d}</div>`).join('');
+}
+function bindDayPills(containerId, weights){
+  const container = document.getElementById(containerId);
+  container.innerHTML = dayPillsMarkup(weights);
+  container.querySelectorAll('.day-pill').forEach(p=>{
+    p.onclick = ()=>{ const d=parseInt(p.dataset.day); weights[d] = weights[d]?0:1; bindDayPills(containerId, weights); };
+  });
+}
+
+function openMonthlyUpdate(){
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="backM">←</button>
+      <div class="subtle-title">Monthly margin</div>
+    </div>
+    <div class="subtle-desc">Enter last month's actual totals to calculate your real contribution margin. This helps set accurate daily targets.</div>
+    <div class="field"><label>Total revenue (${data.currency})</label><input type="text" inputmode="decimal" id="mRevenue" value="${data.lastRevenue||''}"></div>
+    <div class="field" style="margin-bottom:0;"><label>Total variable costs (${data.currency})</label><input type="text" inputmode="decimal" id="mVarCosts" value="${data.lastVariableCosts||''}"></div>
+    <button class="btn" style="margin-top:var(--sp-xl);" id="saveM">Save changes</button>
+  `);
+  document.getElementById('backM').onclick = openSettings;
+  document.getElementById('saveM').onclick = ()=>{
+    const rev = parseFloat(document.getElementById('mRevenue').value)||0;
+    const varC = parseFloat(document.getElementById('mVarCosts').value)||0;
+    data.lastRevenue = rev; data.lastVariableCosts = varC;
+    if(rev>0){
+      data.marginPct = Math.max(0.05, Math.min(0.95, 1-(varC/rev)));
+      data.marginSource = 'actual';
+      data.marginMonth = new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    } else {
+      data.marginPct = 0.75; data.marginSource = 'estimated'; data.marginMonth = null;
+    }
+    snapshotMonthSettings(new Date());
+    saveData(data); openSettings();
+  };
+}
+
+function openFixedCostsEdit(){ renderFixedCostsForm(true); }
+
+// Single batched list — no one-question-per-screen for a flat list of numbers.
+function renderFixedCostsForm(isEditMode){
+  const preset = {};
+  PRESET_COST_FIELDS.forEach(f=>{
+    const existing = (data && data.fixedCosts || []).find(c=>c.name===f.label);
+    preset[f.key] = existing ? existing.amount : '';
+  });
+  let custom = (data && data.fixedCosts || []).filter(c=>!PRESET_COST_FIELDS.some(f=>f.label===c.name)).map(c=>({name:c.name, amount:c.amount}));
+
+  const container = isEditMode ? document.getElementById('modalSheet') : document.getElementById('setupContainer');
+  const wrap = document.getElementById('modalBg');
+
+  function html(){
+    return `
+      ${isEditMode?'<div class="modal-handle"></div>':''}
+      ${isEditMode?`
+      <div class="modal-header">
+        <button class="modal-back" id="backFixed">←</button>
+        <div class="subtle-title">Fixed costs</div>
+      </div>`:'<div class="subtle-title">Fixed costs</div>'}
+      <div class="subtle-desc">Your typical recurring monthly costs. Leave blank for anything that doesn't apply.</div>
+      <div class="card" style="padding:var(--sp-md) var(--sp-lg); margin-bottom:var(--sp-lg);">
+        ${PRESET_COST_FIELDS.map(f=>`
+          <div class="cost-row">
+            <span class="cost-name">${f.label}</span>
+            <input type="text" inputmode="decimal" class="cost-amount" data-key="${f.key}" placeholder="0" value="${preset[f.key]}">
+          </div>`).join('')}
+      </div>
+      <div id="customRows"></div>
+      <div class="add-link" id="addCustomRow">+ Add another cost</div>
+      <div class="field" style="margin-top:var(--sp-xl);margin-bottom:0;">
+        <label>Desired monthly salary for yourself (optional)</label>
+        <input type="text" inputmode="decimal" id="salaryInput" value="${(data && data.desiredSalary) || ''}" placeholder="0">
+      </div>
+      <button class="btn" style="margin-top:var(--sp-xl);" id="saveFixed">${isEditMode?'Save changes':'Continue'}</button>
+    `;
+  }
+  container.innerHTML = html();
+  if(isEditMode) wrap.classList.add('active');
+
+  function refreshCustomRows(){
+    document.getElementById('customRows').innerHTML = custom.map((c,i)=>`
+      <div class="cost-row custom" data-idx="${i}">
+        <input type="text" class="cost-name-input" placeholder="Cost name" value="${escapeHtml(c.name||'')}">
+        <input type="text" inputmode="decimal" class="cost-amount" placeholder="0" value="${c.amount||''}">
+        <button class="cost-remove" data-remove="${i}">×</button>
+      </div>`).join('');
+    document.querySelectorAll('#customRows .cost-remove').forEach(btn=>{
+      btn.onclick = ()=>{ custom.splice(parseInt(btn.dataset.remove),1); refreshCustomRows(); };
+    });
+  }
+  refreshCustomRows();
+  document.getElementById('addCustomRow').onclick = ()=>{ custom.push({name:'',amount:''}); refreshCustomRows(); };
+  if(isEditMode){
+    document.getElementById('backFixed').onclick = openSettings;
+  }
+
+  document.getElementById('saveFixed').onclick = ()=>{
+    const fixedCosts = [];
+    PRESET_COST_FIELDS.forEach(f=>{
+      const amt = parseFloat(document.querySelector(`.cost-amount[data-key="${f.key}"]`).value)||0;
+      if(amt>0) fixedCosts.push({name:f.label, amount:amt});
+    });
+    document.querySelectorAll('#customRows .cost-row').forEach(row=>{
+      const name = row.querySelector('.cost-name-input').value.trim();
+      const amt = parseFloat(row.querySelector('.cost-amount').value)||0;
+      if(name || amt>0) fixedCosts.push({name: name||'Cost', amount: amt});
+    });
+    const salary = parseFloat(document.getElementById('salaryInput').value)||0;
+
+    if(isEditMode){
+      data.fixedCosts = fixedCosts;
+      data.desiredSalary = salary;
+      snapshotMonthSettings(new Date());
+      saveData(data); openSettings();
+    } else {
+      setupState.fixedCosts = fixedCosts;
+      setupState.desiredSalary = salary;
+      renderStepMargin();
+    }
+  };
+}
+
+// ---------- SETUP (3 screens, not 14) ----------
+let setupState = {};
+
+function renderSetup(){
+  setupState = {
+    businessName:'', currency:'MAD',
+    workingDays:{0:0,1:1,2:1,3:1,4:1,5:1,6:0},
+    fixedCosts:[], desiredSalary:''
+  };
+  return `<div id="setupContainer"></div>`;
+}
+function bindSetupEvents(){ renderStepBusiness(); }
+
+function stepDots(active){
+  return `<div class="step-dots">${[0,1,2].map(i=>`<div class="step-dot ${i===active?'on':''}"></div>`).join('')}</div>`;
+}
+
+function renderStepBusiness(){
+  const el = document.getElementById('setupContainer');
+  el.innerHTML = `
+    <div style="padding-top:24px;">
+      ${stepDots(0)}
+      <div class="subtle-title">Welcome</div>
+      <div class="subtle-desc">Set up your business in under two minutes. This stays on your device.</div>
+      <div class="card">
+        <div class="field">
+          <label>Business name</label>
+          <input type="text" id="bizName" placeholder="e.g. Nick's Pizza" value="${escapeHtml(setupState.businessName)}">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>Currency</label>
+          <select id="bizCurrency">${CURRENCIES.map(c=>`<option value="${c}" ${c===setupState.currency?'selected':''}>${c}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="field" style="margin-bottom:0;">
+          <label>Working days</label>
+          <div class="day-pills" id="dayPills"></div>
+        </div>
+      </div>
+      <button class="btn" id="step1Next">Continue</button>
+    </div>
+  `;
+  bindDayPills('dayPills', setupState.workingDays);
+  document.getElementById('step1Next').onclick = ()=>{
+    setupState.businessName = document.getElementById('bizName').value.trim();
+    setupState.currency = document.getElementById('bizCurrency').value;
+    if(Object.values(setupState.workingDays).every(w=>!w)){ alert('Pick at least one working day.'); return; }
+    renderStepCosts();
+  };
+}
+
+function renderStepCosts(){
+  const el = document.getElementById('setupContainer');
+  el.innerHTML = `<div style="padding-top:24px;">${stepDots(1)}<div id="costsStepInner"></div></div>`;
+  // reuse the single batched fixed-costs form for setup too
+  const inner = document.createElement('div');
+  document.getElementById('costsStepInner').appendChild(inner);
+  renderFixedCostsFormInto(inner);
+}
+// setup variant of the batched cost form (keeps setup + settings visually identical, no duplicate markup)
+function renderFixedCostsFormInto(container){
+  const preset = {};
+  PRESET_COST_FIELDS.forEach(f=>{
+    const existing = (setupState.fixedCosts||[]).find(c=>c.name===f.label);
+    preset[f.key] = existing ? existing.amount : '';
+  });
+  let custom = (setupState.fixedCosts||[])
+    .filter(c=>!PRESET_COST_FIELDS.some(f=>f.label===c.name))
+    .map(c=>({name:c.name, amount:c.amount}));
+  function collectIntoState(){
+    const fixedCosts = [];
+    PRESET_COST_FIELDS.forEach(f=>{
+      const amt = parseFloat(document.querySelector(`.cost-amount[data-key="${f.key}"]`).value)||0;
+      if(amt>0) fixedCosts.push({name:f.label, amount:amt});
+    });
+    document.querySelectorAll('#customRows .cost-row').forEach(row=>{
+      const name = row.querySelector('.cost-name-input').value.trim();
+      const amt = parseFloat(row.querySelector('.cost-amount').value)||0;
+      if(name || amt>0) fixedCosts.push({name: name||'Cost', amount: amt});
+    });
+    setupState.fixedCosts = fixedCosts;
+    setupState.desiredSalary = parseFloat(document.getElementById('salaryInput').value)||0;
+  }
+  function render(){
+    container.innerHTML = `
+      <div class="subtle-title">Fixed costs</div>
+      <div class="subtle-desc">Your typical recurring monthly costs. Leave blank for anything that doesn't apply.</div>
+      <div class="card" style="padding:6px 16px;">
+        ${PRESET_COST_FIELDS.map(f=>`
+          <div class="cost-row">
+            <span class="cost-name">${f.label}</span>
+            <input type="text" inputmode="decimal" class="cost-amount" data-key="${f.key}" placeholder="0" value="${preset[f.key]}">
+          </div>`).join('')}
+      </div>
+      <div id="customRows"></div>
+      <div class="add-link" id="addCustomRow">+ Add another cost</div>
+      <div class="field" style="margin-top:18px;margin-bottom:0;">
+        <label>Desired monthly salary for yourself (optional)</label>
+        <input type="text" inputmode="decimal" id="salaryInput" value="${setupState.desiredSalary||''}" placeholder="0">
+      </div>
+      <div class="btn-row" style="margin-top:20px;">
+        <button class="btn btn-ghost" id="backFixed">Back</button>
+        <button class="btn" id="saveFixed">Continue</button>
+      </div>
+    `;
+    document.querySelectorAll('.cost-amount').forEach(inp=>{ inp.onchange = ()=>{ if(inp.dataset.key) preset[inp.dataset.key]=inp.value; }; });
+    refreshCustomRows();
+    document.getElementById('addCustomRow').onclick = ()=>{ custom.push({name:'',amount:''}); refreshCustomRows(); };
+    document.getElementById('backFixed').onclick = ()=>{ collectIntoState(); renderStepBusiness(); };
+    document.getElementById('saveFixed').onclick = ()=>{ collectIntoState(); renderStepMargin(); };
+  }
+  function refreshCustomRows(){
+    document.getElementById('customRows').innerHTML = custom.map((c,i)=>`
+      <div class="cost-row custom" data-idx="${i}">
+        <input type="text" class="cost-name-input" placeholder="Cost name" value="${escapeHtml(c.name||'')}">
+        <input type="text" inputmode="decimal" class="cost-amount" placeholder="0" value="${c.amount||''}">
+        <button class="cost-remove" data-remove="${i}">×</button>
+      </div>`).join('');
+    document.querySelectorAll('#customRows .cost-remove').forEach(btn=>{
+      btn.onclick = ()=>{ custom.splice(parseInt(btn.dataset.remove),1); refreshCustomRows(); };
+    });
+  }
+  render();
+}
+
+function renderStepMargin(){
+  const el = document.getElementById('setupContainer');
+  el.innerHTML = `
+    <div style="padding-top:24px;">
+      ${stepDots(2)}
+      <div class="subtle-title">Last month's numbers</div>
+      <div class="subtle-desc">Sets your margin and break-even point. Skip it and we'll estimate 75% until you update it.</div>
+      <div class="card">
+        <div class="field"><label>Total revenue last month (${setupState.currency})</label><input type="text" inputmode="decimal" id="mRevenue" placeholder="0" value="${setupState.marginRevenueDraft||''}"></div>
+        <div class="field" style="margin-bottom:0;"><label>Total variable costs last month (${setupState.currency})</label><input type="text" inputmode="decimal" id="mVarCosts" placeholder="0" value="${setupState.marginVarCostsDraft||''}"></div>
+      </div>
+      <div class="btn-row" style="margin-top:20px;">
+        <button class="btn btn-ghost" id="backMargin">Back</button>
+        <button class="btn" id="finishBtn">Finish setup</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('backMargin').onclick = ()=>{
+    setupState.marginRevenueDraft = document.getElementById('mRevenue').value;
+    setupState.marginVarCostsDraft = document.getElementById('mVarCosts').value;
+    renderStepCosts();
+  };
+  document.getElementById('finishBtn').onclick = ()=>{
+    const rev = parseFloat(document.getElementById('mRevenue').value)||0;
+    const varC = parseFloat(document.getElementById('mVarCosts').value)||0;
+    const hasActuals = rev>0;
+    data = {
+      businessName: setupState.businessName || 'Your Business',
+      currency: setupState.currency,
+      workingDays: setupState.workingDays,
+      fixedCosts: setupState.fixedCosts,
+      desiredSalary: setupState.desiredSalary,
+      lastRevenue: rev,
+      lastVariableCosts: varC,
+      marginPct: hasActuals ? Math.max(0.05, Math.min(0.95, 1-(varC/rev))) : 0.75,
+      marginSource: hasActuals ? 'actual' : 'estimated',
+      marginMonth: hasActuals ? new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}) : null,
+      dailyEntries: {},
+      dailyNotes: {},
+      unexpectedCosts: {},
+      monthlySettings: {},
+      lastActiveMonthKey: unexpectedCostsMonthKey(new Date())
+    };
+    saveData(data);
+    renderCalculatingScreen();
+  };
+}
+function renderCalculatingScreen(){
+  const r = 52, c = 2*Math.PI*r;
+  document.getElementById('app').innerHTML = `
+    <div style="padding-top:22vh;text-align:center;">
+      <div class="calc-ring-holder">
+        <svg viewBox="0 0 120 120" style="width:100%;height:100%;">
+          <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--ring-track)" stroke-width="10"/>
+          <circle id="calcRingProgress" cx="60" cy="60" r="${r}" fill="none" stroke="var(--brand)" stroke-width="10"
+            stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}"
+            transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="calc-check" id="calcCheck">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--healthy)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="5 13 10 18 19 7"/>
+          </svg>
+        </div>
+      </div>
+      <div class="subtle-desc" id="calcLabel" style="margin-top:var(--sp-lg);">Calculating your numbers…</div>
+    </div>
+  `;
+  const circle = document.getElementById('calcRingProgress');
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      circle.style.transition = 'stroke-dashoffset 0.9s cubic-bezier(0.22,1,0.36,1)';
+      circle.style.strokeDashoffset = '0';
+    });
+  });
+  setTimeout(()=>{
+    const check = document.getElementById('calcCheck');
+    const label = document.getElementById('calcLabel');
+    if(check) check.classList.add('show');
+    if(label) label.textContent = "You're all set";
+  }, 950);
+  setTimeout(renderSetupComplete, 1600);
+}
+function renderSetupComplete(){
+  const t = computeTargets(new Date());
+  document.getElementById('app').innerHTML = `
+    <div style="padding-top:12vh;text-align:center;">
+      <div class="subtle-title">You're all set</div>
+      <div class="subtle-desc">Here's what you're aiming for, based on what you just entered.</div>
+      <div class="card" style="text-align:left;">
+        <div class="row"><span class="rlabel">Monthly target${t.salaryGoal>0?' (incl. salary goal)':''}</span><span class="rvalue">${fmt(t.monthlyTarget)} ${data.currency}</span></div>
+        <div class="row"><span class="rlabel">Daily target</span><span class="rvalue">${fmt(t.dailyTarget)} ${data.currency}</span></div>
+      </div>
+      <div class="field-hint" style="text-align:left;margin-top:var(--sp-sm);">The daily target is today's even split across the month. It's not fixed — the dashboard recalculates it each day, spreading whatever's left of your target across the working days remaining. So if a few days pass (or get skipped) before you start logging, don't be surprised if the number there is higher than this one — it's not a mistake, it's just catching up the remaining days.</div>
+      <div class="subtle-desc" style="margin-top:var(--sp-lg);margin-bottom:var(--sp-lg);">Log today's revenue whenever you're ready — the ring fills in as you go.</div>
+      <button class="btn" id="startTrackingBtn">Let's start tracking</button>
+    </div>
+  `;
+  document.getElementById('startTrackingBtn').onclick = renderApp;
+}
+
+// ---------- ACCESS GATE ----------
+// A deterrent, not real security — anyone who views this page's source can
+// read PASSCODE below. This exists to stop casual link-forwarding/screenshots
+// during informal testing, not to protect anything sensitive. Real,
+// revocable per-person access (invite-only, can un-invite someone) comes
+// later via TestFlight / Play Store closed testing once this is a native app.
+const PASSCODE = 'mezyanwa3rentafennane';
+const GATE_KEY = 'mezianGatePassed_v1';
+function renderGate(){
+  document.getElementById('app').innerHTML = `
+    <div style="padding-top:22vh;text-align:center;">
+      <div class="subtle-title">Mezian</div>
+      <div class="subtle-desc">This is a private test link. Enter the passcode you were given to continue.</div>
+      <div class="field" style="text-align:left;margin-top:var(--sp-lg);">
+        <input type="text" id="gateInput" placeholder="Passcode" autocapitalize="off" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="gateError" class="field-hint" style="color:var(--attention);display:none;">That passcode isn't right — check with whoever sent you this link.</div>
+      <button class="btn" id="gateSubmit" style="margin-top:var(--sp-md);">Continue</button>
+    </div>
+  `;
+  const input = document.getElementById('gateInput');
+  const err = document.getElementById('gateError');
+  const submit = ()=>{
+    if(input.value === PASSCODE){
+      try{ localStorage.setItem(GATE_KEY, '1'); }catch(e){}
+      initApp();
+    } else {
+      err.style.display = 'block';
+    }
+  };
+  document.getElementById('gateSubmit').onclick = submit;
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  input.focus();
+}
+function checkGateThenInit(){
+  let passed = false;
+  try{ passed = localStorage.getItem(GATE_KEY) === '1'; }catch(e){}
+  if(passed) initApp();
+  else renderGate();
+}
+
+checkGateThenInit();
+</script>
+</body>
+</html>
