@@ -166,6 +166,20 @@
   .entry-row input[type=number]::-webkit-outer-spin-button,
   .entry-row input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
   .entry-row input[type=number]{-moz-appearance:textfield;}
+
+  .entry-confirmed{cursor:pointer;justify-content:space-between;}
+  .entry-confirmed-left{
+    flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:var(--sp-lg) 0;
+  }
+  .entry-check-icon{width:20px;height:20px;flex-shrink:0;color:var(--healthy);}
+  .entry-confirmed-label{font-size:16px;font-weight:600;color:var(--text);}
+  .entry-edit-btn{
+    width:44px;height:44px;flex-shrink:0;border-radius:var(--radius-full);border:none;
+    background:transparent;color:var(--text-soft);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:transform var(--duration-quick) ease, background var(--duration-quick) ease;
+  }
+  .entry-edit-btn svg{width:18px;height:18px;display:block;flex-shrink:0;}
+  .entry-edit-btn:active{transform:scale(0.93);}
   .entry-save-btn{
     border:none;background:var(--brand);color:#fff;width:44px;height:44px;flex-shrink:0;
     border-radius:var(--radius-lg);font-weight:600;font-size:18px;cursor:pointer;
@@ -474,18 +488,422 @@
 <script>
 const STORAGE_KEY = 'businessHealthData_v2';
 const CURRENCIES = ['MAD','EUR','USD'];
-const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// ---------- i18n ----------
+// Stage 1 of French support: pull strings out into one place and look them
+// up via t(), instead of typing text directly in every screen function.
+// Stage 2: locale mapping for dates/numbers (LANG_LOCALE below).
+// Stage 3: real French strings (STRINGS.fr) + a language switcher, so the
+// user can pick a language and have it persist across reloads.
+const LANG_KEY = 'businessHealthLang_v2';
+// First launch (no stored preference yet) -> use the device's language if
+// it's French, otherwise English. Once the user has picked a language
+// (via setLangPref), that stored choice always wins over device language.
+function detectDeviceLang(){
+  try{
+    const nav = (navigator.language || (navigator.languages && navigator.languages[0]) || '').toLowerCase();
+    return nav.startsWith('fr') ? 'fr' : 'en';
+  }catch(e){ return 'en'; }
+}
+function getLangPref(){
+  try{
+    const v = localStorage.getItem(LANG_KEY);
+    if(v === 'fr' || v === 'en') return v;
+    return detectDeviceLang();
+  }
+  catch(e){ return 'en'; }
+}
+function setLangPref(lang){
+  LANG = (lang === 'fr') ? 'fr' : 'en';
+  try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
+  document.documentElement.setAttribute('lang', LANG);
+}
+let LANG = getLangPref();
+document.documentElement.setAttribute('lang', LANG);
+// Maps our LANG code to a real Intl/toLocaleDateString locale identifier.
+// fr-FR rather than a Morocco-specific variant — it's the most broadly and
+// reliably supported French locale across browsers/webviews for date and
+// number formatting; the actual UI text (Stage 3) is what carries the
+// Moroccan-specific tone, this just controls month names/number grouping.
+const LANG_LOCALE = { en: 'en-US', fr: 'fr-FR' };
+function localeCode(){ return LANG_LOCALE[LANG] || 'en-US'; }
+function dayNames(){ return (STRINGS[LANG] && STRINGS[LANG].dayNamesAbbr) || STRINGS.en.dayNamesAbbr; }
+const STRINGS = {
+  en: {
+    ariaReports: 'Reports',
+    ariaCalendar: 'Calendar',
+    ariaSettings: 'Settings',
+    ariaSave: 'Save',
+    businessFallback: 'Your Business',
+    heroToday: 'Today',
+    revenueInputPlaceholder: 'Add revenue',
+    progressWeek: 'Week',
+    progressMonth: 'Month',
+    statusGood: 'Target achieved',
+    statusNear: 'On track',
+    statusWarn: 'Behind',
+    statusOff: 'Day off',
+    statusUnlogged: 'Not logged',
+    statusBad: 'Far behind',
+    ariaBack: 'Back',
+    ariaExportMonthPdf: 'Export month as PDF',
+    legendOnTarget: 'On target',
+    legendClose: 'Close',
+    legendBehind: 'Behind',
+    legendFarBehind: 'Far behind',
+    legendNoEntry: 'No entry',
+    legendHasNote: 'Has note',
+    viewMonthSummary: 'View month summary',
+    metricRevenue: 'Revenue',
+    metricProfit: 'Profit',
+    reportsTitle: 'Reports',
+    reportEmptyState: "No revenue logged yet. Once you start adding daily entries, this is where you'll see your trend.",
+    reportHeadlineLabel: '{metric} this month',
+    reportVsLastMonth: 'vs {value} {currency} last month',
+    reportNoComparisonYet: 'Check back next month to see a comparison',
+    reportEstimatedNote: 'estimated from your margin and costs',
+    reportEstimatedNoteActual: 'using your {pct}% margin and {fixed} {currency} in costs',
+    reportEstimatedNoteDefault: 'using a default {pct}% margin (set yours in Settings) and {fixed} {currency} in costs',
+    reportLast6Months: 'Last 6 months',
+    reportHighlightsLabel: 'Highlights',
+    highlightBestMonth: 'Best month',
+    highlightSlowestMonth: 'Slowest month',
+    highlightWinsProfit: 'Months without a loss',
+    highlightWinsRevenue: 'Months hitting target',
+    highlightWinsValue: '{wins} of {total}',
+    viewYourYear: 'View your year →',
+    yearWrapTitle: 'Your year',
+    yearWrapEmptyTitle: 'Nothing to look back on yet',
+    yearWrapEmptyDesc: "Once you've logged a few months, this is where you'll see the year taking shape.",
+    yearWrapShapeLabel: 'The shape of your year',
+    yearWrapMetricLast12: '{metric}, last 12 months',
+    yearWrapAcrossMonths: 'across {count} {unit} tracked',
+    monthSingular: 'month',
+    monthsPlural: 'months',
+    yearWrapPctTrackedMonths: '{pct}% of tracked months',
+    highlightLoggingConsistency: 'Logging consistency',
+    yearWrapWorkingDaysLogged: '{logged} of {total} working days logged',
+    ariaClose: 'Close',
+    settingsTitle: 'Settings',
+    settingsDesc: 'Manage your business configuration and targets.',
+    settingsAppearance: 'Appearance',
+    settingsFixedCosts: 'Fixed costs &amp; salary goal',
+    settingsWorkingDays: 'Working days',
+    settingsUpdateMargin: 'Update monthly margin',
+    settingsLanguage: 'Language',
+    languageDesc: 'Choose the app language.',
+    languageEnglish: 'English',
+    languageFrench: 'Français',
+    settingsBusinessCurrency: 'Business name &amp; currency',
+    settingsBackupLabel: 'Backup',
+    settingsExportData: 'Export data',
+    settingsImportData: 'Import data',
+    settingsResetAll: 'Reset all data',
+    settingsDataLocalNote: 'Data is stored only on this device.',
+    importDesc: "Choose a backup file exported from this app. This replaces everything currently on this device — your current data isn't kept unless you've exported it separately first.",
+    cancelBtn: 'Cancel',
+    replaceAllData: 'Replace all data',
+    importValidPreview: 'Looks like a valid backup — {count} logged {unit} for "{name}".',
+    daySingular: 'day',
+    daysPlural: 'days',
+    importInvalidFile: "This doesn't look like a valid Mezian backup file.",
+    resetDesc: 'This permanently deletes {count} logged {unit} of revenue, your fixed costs, targets, and settings, and takes you back to setup. This cannot be undone.',
+    resetTypeConfirm: 'Type {word} to confirm',
+    resetConfirmWord: 'DELETE',
+    deleteEverything: 'Delete everything',
+    appearanceDesc: 'Choose how the app looks on this device.',
+    themeSystem: 'System',
+    themeSystemSub: 'Matches your device setting',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    businessEditTitle: 'Business',
+    businessNameLabel: 'Business name',
+    currencyLabel: 'Currency',
+    currencyLockedHint: "Currency is locked once you've logged revenue — switching it wouldn't convert past entries, only relabel them.",
+    saveChanges: 'Save changes',
+    scheduleDesc: 'Choose which days you typically work.',
+    scheduleMinDaysAlert: 'Pick at least one working day.',
+    businessNameRequiredError: 'Enter a business name to continue.',
+    fixedCostsRequiredError: 'Add at least one fixed cost to continue.',
+    settingsFixedCostsTitle: 'Fixed costs',
+    fixedCostsDesc: "Your typical recurring monthly costs. Leave blank for anything that doesn't apply.",
+    addAnotherCost: '+ Add another cost',
+    costNamePlaceholder: 'Cost name',
+    desiredSalaryLabel: 'Desired monthly salary for yourself (optional)',
+    continueBtn: 'Continue',
+    monthlyMarginTitle: 'Monthly margin',
+    monthlyMarginDesc: "Enter last month's actual totals to calculate your real contribution margin. This helps set accurate daily targets.",
+    totalRevenueLabel: 'Total revenue ({currency})',
+    totalVarCostsLabel: 'Total variable costs ({currency})',
+    setupWelcomeTitle: 'Welcome',
+    setupWelcomeDesc: 'Set up your business in under two minutes. This stays on your device.',
+    setupBizNamePlaceholder: "e.g. Nick's Pizza",
+    backBtn: 'Back',
+    setupMarginTitle: "Last month's numbers",
+    setupMarginDesc: "Sets your margin and break-even point. Skip it and we'll estimate 75% until you update it.",
+    setupRevenueLabel: 'Total revenue last month ({currency})',
+    setupVarCostsLabel: 'Total variable costs last month ({currency})',
+    finishSetupBtn: 'Finish setup',
+    calculatingLabel: 'Calculating your numbers…',
+    youreAllSet: "You're all set",
+    setupCompleteDesc: "Here's what you're aiming for, based on what you just entered.",
+    monthlyTargetLabel: 'Monthly target',
+    salaryGoalSuffix: ' (incl. salary goal)',
+    dailyTargetLabel: 'Daily target',
+    setupCompleteBepNote: "The daily target is today's even split across the month. It's not fixed — the dashboard recalculates it each day, spreading whatever's left of your target across the working days remaining. So if a few days pass (or get skipped) before you start logging, don't be surprised if the number there is higher than this one — it's not a mistake, it's just catching up the remaining days.",
+    setupCompleteCta: "Log today's revenue whenever you're ready — the ring fills in as you go.",
+    startTrackingBtn: "Let's start tracking",
+    gateDesc: 'This is a private test link. Enter the passcode you were given to continue.',
+    gatePasscodePlaceholder: 'Passcode',
+    gateError: "That passcode isn't right — check with whoever sent you this link.",
+    dayRevenueLabel: 'Revenue ({currency})',
+    notesOptionalLabel: 'Notes (optional)',
+    dayNotePlaceholder: 'e.g. Public holiday',
+    saveBtn: 'Save',
+    weekOfLabel: 'Week of {start} – {end}',
+    weekEmptyTitle: 'No entries yet this week',
+    weekEmptyDesc: 'Log a day from the dashboard or the calendar and your weekly progress will show up here.',
+    targetLabel: 'Target',
+    completedLabel: 'Completed',
+    remainingLabel: 'Remaining',
+    averageDailyLabel: 'Average daily',
+    bestDayLabel: 'Best day',
+    lowestDayLabel: 'Lowest day',
+    closeBtn: 'Close',
+    plannedDailyTargetLabel: 'Planned daily target',
+    progressLabel: 'Progress',
+    breakevenOnlyLabel: 'Break-even only',
+    unexpectedCostsLabel: 'Unexpected costs',
+    estimatedProfitLabel: 'Estimated profit',
+    marginLabel: 'Margin',
+    ucEmptyTitle: 'Nothing here yet',
+    ucEmptyDesc: "Log anything outside your usual fixed costs — a repair, an unplanned supply run, a one-off fee — and it'll factor into this month's estimated profit.",
+    descriptionPlaceholder: 'Description',
+    addCostBtn: '+ Add cost',
+    loggedLabel: 'Logged',
+    ariaEdit: 'Edit',
+    dayNamesAbbr: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    costRent: 'Rent',
+    costSalaries: 'Staff salaries',
+    costBankLoan: 'Bank loan',
+    costPhoneInternet: 'Phone & Internet',
+    costElectricity: 'Electricity',
+    costWater: 'Water',
+    costWaste: 'Waste management',
+    costCleaning: 'Cleaning',
+    costInsurance: 'Insurance',
+    costSubscriptions: 'Subscriptions & Software',
+    costMarketing: 'Marketing',
+    costDefaultFallback: 'Cost',
+    printSubtitle: '{month} — monthly statement',
+    printRevenueLabel: 'Revenue',
+    printProfitLabel: 'Profit',
+    printTargetLabel: 'Target',
+    printProgressLabel: 'Progress',
+    printFixedCostsLabel: 'Fixed costs',
+    printUnexpectedCostsLabel: 'Unexpected costs',
+    printVsLastMonth: 'vs {value} {currency} in {month}',
+    printGeneratedOn: 'Generated {date}.',
+  },
+  fr: {
+    ariaReports: 'Rapports',
+    ariaCalendar: 'Calendrier',
+    ariaSettings: 'Paramètres',
+    ariaSave: 'Enregistrer',
+    businessFallback: 'Votre entreprise',
+    heroToday: "Aujourd'hui",
+    revenueInputPlaceholder: "Chiffre d'affaires du jour",
+    progressWeek: 'Semaine',
+    progressMonth: 'Mois',
+    statusGood: 'Objectif atteint',
+    statusNear: 'En bonne voie',
+    statusWarn: "Sous l'objectif",
+    statusOff: 'Jour de repos',
+    statusUnlogged: 'Non saisi',
+    statusBad: "Loin de l'objectif",
+    ariaBack: 'Retour',
+    ariaExportMonthPdf: 'Exporter le relevé mensuel en PDF',
+    legendOnTarget: 'Objectif atteint',
+    legendClose: "Proche de l'objectif",
+    legendBehind: "Sous l'objectif",
+    legendFarBehind: "Loin de l'objectif",
+    legendNoEntry: 'Aucune saisie',
+    legendHasNote: 'Note ajoutée',
+    viewMonthSummary: 'Voir le résumé du mois',
+    metricRevenue: "Chiffre d'affaires",
+    metricProfit: 'Bénéfice',
+    reportsTitle: 'Rapports',
+    reportEmptyState: "Aucun chiffre d'affaires enregistré pour le moment. Dès que vous ajouterez des saisies quotidiennes, votre tendance apparaîtra ici.",
+    reportHeadlineLabel: '{metric} ce mois-ci',
+    reportVsLastMonth: 'vs {value} {currency} le mois dernier',
+    reportNoComparisonYet: 'Revenez le mois prochain pour voir une comparaison',
+    reportEstimatedNote: 'estimé à partir de votre marge et de vos coûts',
+    reportEstimatedNoteActual: 'à partir de votre marge de {pct}% et de {fixed} {currency} de coûts',
+    reportEstimatedNoteDefault: 'à partir d\'une marge par défaut de {pct}% (à définir dans Paramètres) et de {fixed} {currency} de coûts',
+    reportLast6Months: '6 derniers mois',
+    reportHighlightsLabel: 'Points clés',
+    highlightBestMonth: 'Meilleur mois',
+    highlightSlowestMonth: 'Mois le plus faible',
+    highlightWinsProfit: 'Mois sans perte',
+    highlightWinsRevenue: "Mois ayant atteint l'objectif",
+    highlightWinsValue: '{wins} sur {total}',
+    viewYourYear: 'Voir votre année →',
+    yearWrapTitle: 'Votre année',
+    yearWrapEmptyTitle: 'Rien à revoir pour le moment',
+    yearWrapEmptyDesc: "Une fois quelques mois enregistrés, votre année prendra forme ici.",
+    yearWrapShapeLabel: 'La forme de votre année',
+    yearWrapMetricLast12: '{metric}, 12 derniers mois',
+    yearWrapAcrossMonths: 'sur {count} {unit} suivis',
+    monthSingular: 'mois',
+    monthsPlural: 'mois',
+    yearWrapPctTrackedMonths: '{pct}% des mois suivis',
+    highlightLoggingConsistency: 'Régularité de saisie',
+    yearWrapWorkingDaysLogged: '{logged} jours ouvrés saisis sur {total}',
+    ariaClose: 'Fermer',
+    settingsTitle: 'Paramètres',
+    settingsDesc: 'Gérez la configuration et les objectifs de votre entreprise.',
+    settingsAppearance: 'Apparence',
+    settingsLanguage: 'Langue',
+    settingsFixedCosts: 'Coûts fixes &amp; objectif de salaire',
+    settingsWorkingDays: 'Jours ouvrés',
+    settingsUpdateMargin: 'Mettre à jour la marge mensuelle',
+    settingsBusinessCurrency: "Nom de l'entreprise &amp; devise",
+    settingsBackupLabel: 'Sauvegarde',
+    settingsExportData: 'Exporter les données',
+    settingsImportData: 'Importer les données',
+    settingsResetAll: 'Réinitialiser toutes les données',
+    settingsDataLocalNote: 'Les données sont stockées uniquement sur cet appareil.',
+    importDesc: "Sélectionnez un fichier de sauvegarde exporté depuis cette application. Toutes les données actuellement présentes sur cet appareil seront remplacées — elles seront perdues si vous ne les avez pas exportées séparément au préalable.",
+    cancelBtn: 'Annuler',
+    replaceAllData: 'Remplacer toutes les données',
+    importValidPreview: 'Cela ressemble à une sauvegarde valide — {count} {unit} enregistré(s) pour « {name} ».',
+    daySingular: 'jour',
+    daysPlural: 'jours',
+    importInvalidFile: "Ce fichier ne ressemble pas à une sauvegarde Mezian valide.",
+    resetDesc: 'Cette action supprime définitivement les {count} {unit} de chiffre d\'affaires enregistrés, ainsi que vos coûts fixes, vos objectifs et vos paramètres, et vous ramène à la configuration initiale. Cette action est irréversible.',
+    resetTypeConfirm: 'Tapez {word} pour confirmer',
+    resetConfirmWord: 'SUPPRIMER',
+    deleteEverything: 'Tout supprimer',
+    appearanceDesc: "Choisissez l'apparence de l'application sur cet appareil.",
+    themeSystem: 'Système',
+    themeSystemSub: "Correspond au réglage de votre appareil",
+    themeLight: 'Clair',
+    themeDark: 'Sombre',
+    languageDesc: "Choisissez la langue de l'application.",
+    languageEnglish: 'English',
+    languageFrench: 'Français',
+    businessEditTitle: 'Entreprise',
+    businessNameLabel: "Nom de l'entreprise",
+    currencyLabel: 'Devise',
+    currencyLockedHint: "La devise est verrouillée dès qu'un chiffre d'affaires a été enregistré : la modifier ne convertirait pas les saisies passées, elle se contenterait de changer leur libellé.",
+    saveChanges: 'Enregistrer les modifications',
+    scheduleDesc: 'Indiquez vos jours ouvrés habituels.',
+    scheduleMinDaysAlert: 'Choisissez au moins un jour ouvré.',
+    businessNameRequiredError: "Saisissez un nom d'entreprise pour continuer.",
+    fixedCostsRequiredError: 'Ajoutez au moins un coût fixe pour continuer.',
+    settingsFixedCostsTitle: 'Coûts fixes',
+    fixedCostsDesc: "Vos coûts mensuels récurrents habituels. Laissez vide ce qui ne s'applique pas.",
+    addAnotherCost: '+ Ajouter un autre coût',
+    costNamePlaceholder: 'Nom du coût',
+    desiredSalaryLabel: 'Salaire mensuel que vous souhaitez vous verser (facultatif)',
+    continueBtn: 'Continuer',
+    monthlyMarginTitle: 'Marge mensuelle',
+    monthlyMarginDesc: "Saisissez les totaux réels du mois dernier pour calculer votre marge réelle sur coûts variables. Cela vous aide à définir des objectifs quotidiens précis.",
+    totalRevenueLabel: "Chiffre d'affaires total ({currency})",
+    totalVarCostsLabel: 'Total des coûts variables ({currency})',
+    setupWelcomeTitle: 'Bienvenue',
+    setupWelcomeDesc: 'Configurez votre entreprise en moins de deux minutes. Cela reste sur votre appareil.',
+    setupBizNamePlaceholder: 'ex. Pizzeria Chez Karim',
+    backBtn: 'Retour',
+    setupMarginTitle: 'Chiffres du mois dernier',
+    setupMarginDesc: "Définit votre marge et votre seuil de rentabilité. Vous pouvez passer cette étape ; nous utiliserons une estimation de 75% jusqu'à ce que vous la mettiez à jour.",
+    setupRevenueLabel: "Chiffre d'affaires total le mois dernier ({currency})",
+    setupVarCostsLabel: 'Coûts variables totaux le mois dernier ({currency})',
+    finishSetupBtn: 'Terminer la configuration',
+    calculatingLabel: 'Calcul de vos chiffres…',
+    youreAllSet: "Tout est prêt",
+    setupCompleteDesc: "Voici ce que vous visez, d'après ce que vous venez de saisir.",
+    monthlyTargetLabel: 'Objectif mensuel',
+    salaryGoalSuffix: ' (salaire inclus)',
+    dailyTargetLabel: 'Objectif quotidien',
+    setupCompleteBepNote: "L'objectif quotidien correspond à ce qu'il reste à atteindre ce mois-ci, réparti équitablement sur les jours restants. Il n'est pas figé : le tableau de bord le recalcule chaque jour en répartissant le solde de votre objectif sur les jours ouvrés qui restent. Donc si quelques jours passent (ou sont sautés) avant que vous ne commenciez à saisir vos chiffres, ne soyez pas surpris si ce montant est plus élevé qu'ici — ce n'est pas une erreur, c'est simplement le rattrapage des jours restants.",
+    setupCompleteCta: "Enregistrez votre chiffre d'affaires du jour quand vous êtes prêt : l'anneau se remplit au fur et à mesure.",
+    startTrackingBtn: "Commencer le suivi",
+    gateDesc: "Ceci est un lien de test privé. Saisissez le code d'accès qui vous a été communiqué pour continuer.",
+    gatePasscodePlaceholder: "Code d'accès",
+    gateError: "Ce code d'accès est incorrect — vérifiez auprès de la personne qui vous a envoyé ce lien.",
+    dayRevenueLabel: "Chiffre d'affaires ({currency})",
+    notesOptionalLabel: 'Notes (facultatif)',
+    dayNotePlaceholder: 'ex. Jour férié',
+    saveBtn: 'Enregistrer',
+    weekOfLabel: 'Semaine du {start} au {end}',
+    weekEmptyTitle: "Aucune saisie cette semaine",
+    weekEmptyDesc: 'Ajoutez une saisie depuis le tableau de bord ou le calendrier, et votre progression hebdomadaire apparaîtra ici.',
+    targetLabel: 'Objectif',
+    completedLabel: 'Réalisé',
+    remainingLabel: 'Restant',
+    averageDailyLabel: 'Moyenne quotidienne',
+    bestDayLabel: 'Meilleur jour',
+    lowestDayLabel: 'Jour le plus faible',
+    closeBtn: 'Fermer',
+    plannedDailyTargetLabel: 'Objectif quotidien prévu',
+    progressLabel: 'Progression',
+    breakevenOnlyLabel: 'Seuil de rentabilité sans salaire',
+    unexpectedCostsLabel: 'Coûts imprévus',
+    estimatedProfitLabel: 'Bénéfice estimé',
+    marginLabel: 'Marge',
+    ucEmptyTitle: 'Rien ici pour le moment',
+    ucEmptyDesc: "Ajoutez ici toute dépense qui sort de vos coûts fixes habituels — une réparation, un achat imprévu, des frais ponctuels — elle sera prise en compte dans le bénéfice estimé du mois.",
+    descriptionPlaceholder: 'Description',
+    addCostBtn: '+ Ajouter un coût',
+    loggedLabel: 'Enregistré',
+    ariaEdit: 'Modifier',
+    dayNamesAbbr: ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'],
+    costRent: 'Loyer',
+    costSalaries: 'Salaires du personnel',
+    costBankLoan: 'Prêt bancaire',
+    costPhoneInternet: 'Téléphone & Internet',
+    costElectricity: 'Électricité',
+    costWater: 'Eau',
+    costWaste: 'Gestion des déchets',
+    costCleaning: 'Nettoyage',
+    costInsurance: 'Assurance',
+    costSubscriptions: 'Abonnements & Logiciels',
+    costMarketing: 'Marketing',
+    costDefaultFallback: 'Coût',
+    printSubtitle: '{month} — relevé mensuel',
+    printRevenueLabel: 'Chiffre d\'affaires',
+    printProfitLabel: 'Bénéfice',
+    printTargetLabel: 'Objectif',
+    printProgressLabel: 'Progression',
+    printFixedCostsLabel: 'Coûts fixes',
+    printUnexpectedCostsLabel: 'Coûts imprévus',
+    printVsLastMonth: 'vs {value} {currency} en {month}',
+    printGeneratedOn: 'Généré le {date}.',
+  }
+};
+function tr(key, params){
+  let str = (STRINGS[LANG] && STRINGS[LANG][key]) || STRINGS.en[key] || key;
+  if(params){
+    Object.keys(params).forEach(k=>{ str = str.replace(new RegExp('\\{'+k+'\\}','g'), params[k]); });
+  }
+  return str;
+}
 
 // Numbers-only enforcement for every numeric field in the app (revenue entry,
 // fixed costs, salary, margin figures). These fields are type="text" with
 // inputmode="decimal" (not type="number") specifically so this can see and
 // strip invalid characters — type="number" silently blanks .value on invalid
 // input in some browsers, which made filtering impossible to verify or trust.
+// Comma is normalized to a period BEFORE stripping — French-locale keyboards
+// and habits use "," as the decimal separator, and without this a typed
+// "12,50" would have its comma silently stripped down to "1250" (a 100x
+// error) rather than being read as 12.50.
 document.addEventListener('input', function(e){
   const el = e.target;
   if(el && el.tagName === 'INPUT' && el.getAttribute('inputmode') === 'decimal'){
     const raw = el.value;
-    let cleaned = raw.replace(/[^0-9.]/g, '');
+    let cleaned = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '');
     const parts = cleaned.split('.');
     if(parts.length > 2){ cleaned = parts[0] + '.' + parts.slice(1).join(''); }
     if(cleaned !== raw){ el.value = cleaned; }
@@ -511,19 +929,31 @@ document.addEventListener('pointerdown', function(e){
   }
 }, true);
 
+// `key` is the stable, language-independent identifier used to match a
+// preset cost against what's actually stored in data.fixedCosts — labels
+// can't be used for that once they're translatable, since the same field
+// would no longer match its own saved entry after a language switch.
+// `legacyName` is the exact original English label this field used to save
+// under before this fix existed — kept permanently as a fallback match so
+// anyone with already-saved English-named costs doesn't lose them; every
+// save going forward re-writes the name as the stable key, so data
+// self-migrates the next time someone opens this screen.
 const PRESET_COST_FIELDS = [
-  {key:'rent', label:'Rent'},
-  {key:'salaries', label:'Staff salaries'},
-  {key:'bank_loan', label:'Bank loan'},
-  {key:'phone_internet', label:'Phone & Internet'},
-  {key:'electricity', label:'Electricity'},
-  {key:'water', label:'Water'},
-  {key:'waste', label:'Waste management'},
-  {key:'cleaning', label:'Cleaning'},
-  {key:'insurance', label:'Insurance'},
-  {key:'subscriptions', label:'Subscriptions & Software'},
-  {key:'marketing', label:'Marketing'},
+  {key:'rent', legacyName:'Rent', labelKey:'costRent'},
+  {key:'salaries', legacyName:'Staff salaries', labelKey:'costSalaries'},
+  {key:'bank_loan', legacyName:'Bank loan', labelKey:'costBankLoan'},
+  {key:'phone_internet', legacyName:'Phone & Internet', labelKey:'costPhoneInternet'},
+  {key:'electricity', legacyName:'Electricity', labelKey:'costElectricity'},
+  {key:'water', legacyName:'Water', labelKey:'costWater'},
+  {key:'waste', legacyName:'Waste management', labelKey:'costWaste'},
+  {key:'cleaning', legacyName:'Cleaning', labelKey:'costCleaning'},
+  {key:'insurance', legacyName:'Insurance', labelKey:'costInsurance'},
+  {key:'subscriptions', legacyName:'Subscriptions & Software', labelKey:'costSubscriptions'},
+  {key:'marketing', legacyName:'Marketing', labelKey:'costMarketing'},
 ];
+// True if a saved cost entry belongs to this preset field, whether it was
+// saved under the old English-label scheme or the new stable-key scheme.
+function costMatchesField(c, f){ return c.name===f.key || c.name===f.legacyName; }
 
 let data = null;
 let dataLoadStatus = 'ok'; // 'ok' (loaded or genuinely empty) | 'corrupted' | 'blocked'
@@ -571,7 +1001,7 @@ if(window.matchMedia){
 
 // ---------- helpers ----------
 function todayKey(d=new Date()){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function fmt(n){ if(n===undefined||n===null||isNaN(n)) return '0'; return Math.round(n).toLocaleString('en-US'); }
+function fmt(n){ if(n===undefined||n===null||isNaN(n)) return '0'; return Math.round(n).toLocaleString(localeCode()); }
 function daysInMonth(year,month){ return new Date(year, month+1, 0).getDate(); }
 function weightForDow(weights, dow){ return weights[dow] || 0; }
 function workingWeightInMonth(year, month, weights){
@@ -624,7 +1054,7 @@ function sumRevenueBetween(start,end){
   }
   return {total, days};
 }
-function niceDate(iso){ return new Date(iso+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function niceDate(iso){ return new Date(iso+'T00:00:00').toLocaleDateString(localeCode(),{month:'short',day:'numeric'}); }
 function unexpectedCostsMonthKey(date){ return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0'); }
 function getUnexpectedCosts(date){
   const key = unexpectedCostsMonthKey(date);
@@ -684,13 +1114,13 @@ function settingsForMonth(monthDate){
 }
 
 function statusFor(ratio){ if(ratio>=1) return 'good'; if(ratio>=0.7) return 'near'; if(ratio>=0.4) return 'warn'; return 'bad'; }
-function statusLabel(st){ return st==='good'?'Target achieved':st==='near'?'On track':st==='warn'?'Behind':st==='off'?'Day off':st==='unlogged'?'Not logged':'Far behind'; }
+function statusLabel(st){ return st==='good'?tr('statusGood'):st==='near'?tr('statusNear'):st==='warn'?tr('statusWarn'):st==='off'?tr('statusOff'):st==='unlogged'?tr('statusUnlogged'):tr('statusBad'); }
 function statusColor(st){ return st==='good'?'var(--healthy)':st==='near'?'var(--near)':st==='warn'?'var(--ontrack)':(st==='off'||st==='unlogged')?'var(--text-faint)':'var(--attention)'; }
 function pillClass(st){ return st==='good'?'pill-good':st==='near'?'pill-near':st==='warn'?'pill-warn':(st==='off'||st==='unlogged')?'pill-off':'pill-bad'; }
 // The dashboard hero always represents *today* — never a past day the user
 // happens to have logged more recently. Editing any other day (including
 // yesterday) is only ever done from the Calendar screen via openDayEditor().
-function heroDayLabel(){ return 'Today'; }
+function heroDayLabel(){ return tr('heroToday'); }
 function getHeroISO(){ return todayKey(); }
 
 function ringSVG(pct, color){
@@ -825,9 +1255,14 @@ function initApp(){
 }
 
 // ---------- DASHBOARD (single screen) ----------
+// Tracks whether today's entry row is showing the input (true) or the
+// "Logged" confirmation (false). Transient UI state, not saved — always
+// starts collapsed to the confirmation view if today's already logged,
+// and resets back to the confirmation view after every save.
+let heroEditMode = false;
 function renderDashboard(){
   const now = new Date();
-  const dateStr = now.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
+  const dateStr = now.toLocaleDateString(localeCode(),{weekday:'long', month:'long', day:'numeric'});
 
   const heroISO = getHeroISO();
   const heroDate = new Date(heroISO+'T00:00:00');
@@ -841,34 +1276,34 @@ function renderDashboard(){
   else if(!hasHeroEntry){ st='unlogged'; pct=0; }
   else { const ratio = heroTarget>0 ? heroRevenue/heroTarget : (heroRevenue>0?1:0); st=statusFor(ratio); pct=Math.min(1,ratio); }
 
-  const t = computeTargets(now); // for week/month rows, always the current period
+  const t2 = computeTargets(now); // for week/month rows, always the current period
   const {start:wStart,end:wEnd} = getWeekRange(now);
   const {total:weekSum, days:weekDays} = sumRevenueBetween(wStart,wEnd);
-  const weekPct = Math.min(100,(weekSum/(t.weeklyTarget||1))*100);
-  const weekSt = weekDays.length===0 ? 'unlogged' : statusFor(t.weeklyTarget>0 ? weekSum/t.weeklyTarget : (weekSum>0?1:0));
+  const weekPct = Math.min(100,(weekSum/(t2.weeklyTarget||1))*100);
+  const weekSt = weekDays.length===0 ? 'unlogged' : statusFor(t2.weeklyTarget>0 ? weekSum/t2.weeklyTarget : (weekSum>0?1:0));
 
   const {start:mStart,end:mEnd} = monthRange(now);
   const {total:monthSum, days:monthDays} = sumRevenueBetween(mStart,mEnd);
-  const monthPct = Math.min(100,(monthSum/(t.monthlyTarget||1))*100);
-  const monthSt = monthDays.length===0 ? 'unlogged' : statusFor(t.monthlyTarget>0 ? monthSum/t.monthlyTarget : (monthSum>0?1:0));
+  const monthPct = Math.min(100,(monthSum/(t2.monthlyTarget||1))*100);
+  const monthSt = monthDays.length===0 ? 'unlogged' : statusFor(t2.monthlyTarget>0 ? monthSum/t2.monthlyTarget : (monthSum>0?1:0));
 
   const todayVal = data.dailyEntries[todayKey()];
 
   return `
     <div class="topbar">
       <div class="brand-block">
-        <div class="brand-name">${escapeHtml(data.businessName||'Your Business')}</div>
+        <div class="brand-name">${escapeHtml(data.businessName||tr('businessFallback'))}</div>
         <div class="brand-date">${dateStr}</div>
       </div>
       <div style="display:flex;gap:8px;">
-        <button class="icon-btn" id="reportsBtn" aria-label="Reports">
+        <button class="icon-btn" id="reportsBtn" aria-label="${tr('ariaReports')}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <line x1="5" y1="21" x2="5" y2="12"/>
             <line x1="12" y1="21" x2="12" y2="7"/>
             <line x1="19" y1="21" x2="19" y2="15"/>
           </svg>
         </button>
-        <button class="icon-btn" id="calendarBtn" aria-label="Calendar">
+        <button class="icon-btn" id="calendarBtn" aria-label="${tr('ariaCalendar')}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="5" width="18" height="16" rx="2.5"/>
             <line x1="16" y1="3" x2="16" y2="7"/>
@@ -876,7 +1311,7 @@ function renderDashboard(){
             <line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
         </button>
-        <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+        <button class="icon-btn" id="settingsBtn" aria-label="${tr('ariaSettings')}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -898,23 +1333,38 @@ function renderDashboard(){
         <span class="dt-current${hasHeroEntry ? '' : ' dt-unlogged'}">${hasHeroEntry ? fmt(heroRevenue) : '–'}</span><span class="dt-sep">/</span><span class="dt-target">${fmt(heroTarget)}</span><span class="dt-currency">${data.currency}</span>
       </div>
       <div class="status-pill ${pillClass(st)}" id="statusPill">${statusLabel(st)}</div>
-      <div class="entry-row">
-        <input type="text" inputmode="decimal" id="todayInput" placeholder="Add revenue" value="${todayVal!==undefined?todayVal:''}">
-        <button class="entry-save-btn" id="saveTodayBtn" aria-label="Save">✓</button>
+      ${(hasHeroEntry && !heroEditMode) ? `
+      <div class="entry-row entry-confirmed" id="entryConfirmedRow">
+        <div class="entry-confirmed-left">
+          <svg class="entry-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span class="entry-confirmed-label">${tr('loggedLabel')}</span>
+        </div>
+        <button class="entry-edit-btn" id="editTodayBtn" aria-label="${tr('ariaEdit')}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+        </button>
       </div>
+      ` : `
+      <div class="entry-row">
+        <input type="text" inputmode="decimal" id="todayInput" placeholder="${tr('revenueInputPlaceholder')}" value="${todayVal!==undefined?todayVal:''}">
+        <button class="entry-save-btn" id="saveTodayBtn" aria-label="${tr('ariaSave')}" ${todayVal!==undefined?'':'disabled'}>✓</button>
+      </div>
+      `}
     </div>
 
     <div class="card">
       <button class="progress-block" id="weekRow">
-        <span class="progress-label">Week</span>
+        <span class="progress-label">${tr('progressWeek')}</span>
         <span class="progress-track-lg"><span class="progress-fill-lg" style="width:${weekPct}%;background:${statusColor(weekSt)}"></span></span>
-        <span class="progress-caption">${fmt(weekSum)}/${fmt(t.weeklyTarget)}${weekSt==='good'?'<span class="progress-check">✓</span>':''}</span>
+        <span class="progress-caption">${fmt(weekSum)}/${fmt(t2.weeklyTarget)}${weekSt==='good'?'<span class="progress-check">✓</span>':''}</span>
         <span class="progress-chev">›</span>
       </button>
       <button class="progress-block" id="monthRow">
-        <span class="progress-label">Month</span>
+        <span class="progress-label">${tr('progressMonth')}</span>
         <span class="progress-track-lg"><span class="progress-fill-lg" style="width:${monthPct}%;background:${statusColor(monthSt)}"></span></span>
-        <span class="progress-caption">${fmt(monthSum)}/${fmt(t.monthlyTarget)}${monthSt==='good'?'<span class="progress-check">✓</span>':''}</span>
+        <span class="progress-caption">${fmt(monthSum)}/${fmt(t2.monthlyTarget)}${monthSt==='good'?'<span class="progress-check">✓</span>':''}</span>
         <span class="progress-chev">›</span>
       </button>
     </div>
@@ -925,8 +1375,27 @@ function bindDashboardEvents(){
   document.getElementById('settingsBtn').onclick = openSettings;
   document.getElementById('calendarBtn').onclick = openCalendarScreen;
   document.getElementById('reportsBtn').onclick = openReportsScreen;
-  document.getElementById('saveTodayBtn').onclick = saveTodayRevenue;
-  document.getElementById('todayInput').addEventListener('keydown', e=>{ if(e.key==='Enter') saveTodayRevenue(); });
+  const saveBtn = document.getElementById('saveTodayBtn');
+  if(saveBtn){
+    saveBtn.onclick = saveTodayRevenue;
+    const todayInputEl = document.getElementById('todayInput');
+    todayInputEl.addEventListener('keydown', e=>{ if(e.key==='Enter') saveTodayRevenue(); });
+    todayInputEl.addEventListener('input', ()=>{
+      const raw = todayInputEl.value.trim();
+      const num = parseFloat(raw);
+      const isValid = raw!=='' && !isNaN(num) && num>=0;
+      saveBtn.disabled = !isValid;
+    });
+  }
+  const editBtn = document.getElementById('editTodayBtn');
+  if(editBtn){
+    document.getElementById('entryConfirmedRow').onclick = ()=>{
+      heroEditMode = true;
+      renderApp();
+      const input = document.getElementById('todayInput');
+      if(input) input.focus();
+    };
+  }
   document.getElementById('weekRow').onclick = openWeekDetails;
   document.getElementById('monthRow').onclick = ()=> openMonthDetails();
 }
@@ -934,7 +1403,8 @@ function saveTodayRevenue(){
   const v = parseFloat(document.getElementById('todayInput').value);
   const prev = data.dailyEntries[todayKey()];
   const next = (!isNaN(v) && v>=0) ? v : undefined;
-  if(next===prev) return;
+  if(next===undefined) return;
+  if(next===prev){ heroEditMode = false; renderApp(); return; }
 
   // Snapshot what's needed to detect a target being newly crossed by *this*
   // save — computed before the write so "before" reflects the prior state.
@@ -964,6 +1434,7 @@ function saveTodayRevenue(){
     week: t.weeklyTarget>0 && weekBefore<t.weeklyTarget && weekAfter>=t.weeklyTarget,
     month: t.monthlyTarget>0 && monthBefore<t.monthlyTarget && monthAfter>=t.monthlyTarget,
   };
+  heroEditMode = false;
   renderApp();
 }
 
@@ -1084,14 +1555,14 @@ function calendarScreenHTML(monthDate){
     || (monthDate.getFullYear()===now.getFullYear() && monthDate.getMonth()<now.getMonth());
   return `
     <div class="cal-header">
-      <button class="icon-btn" id="calBack" aria-label="Back">‹</button>
+      <button class="icon-btn" id="calBack" aria-label="${tr('ariaBack')}">‹</button>
       <div class="cal-month-nav">
         <button class="cal-nav-btn" id="calPrev">‹</button>
-        <div class="cal-month-title">${monthDate.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</div>
+        <div class="cal-month-title">${monthDate.toLocaleDateString(localeCode(),{month:'long',year:'numeric'})}</div>
         <button class="cal-nav-btn" id="calNext">›</button>
       </div>
       ${isPastMonth ? `
-      <button class="icon-btn" id="calExport" aria-label="Export month as PDF">
+      <button class="icon-btn" id="calExport" aria-label="${tr('ariaExportMonthPdf')}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>
         </svg>
@@ -1099,18 +1570,18 @@ function calendarScreenHTML(monthDate){
       ` : `<div style="width:44px;"></div>`}
     </div>
     <div class="card cal-card">
-      <div class="cal-weekdays">${DAY_NAMES.map(d=>`<span>${d[0]}</span>`).join('')}</div>
+      <div class="cal-weekdays">${dayNames().map(d=>`<span>${d.slice(0,2)}</span>`).join('')}</div>
       <div class="cal-grid">${cells.map(calDayCellHTML).join('')}</div>
     </div>
     <div class="cal-legend">
-      <span><span class="cal-dot dot-good"></span>On target</span>
-      <span><span class="cal-dot dot-near"></span>Close</span>
-      <span><span class="cal-dot dot-warn"></span>Behind</span>
-      <span><span class="cal-dot dot-bad"></span>Far behind</span>
-      <span><span class="cal-dot dot-none"></span>No entry</span>
-      <span><span class="cal-legend-underline"></span>Has note</span>
+      <span><span class="cal-dot dot-good"></span>${tr('legendOnTarget')}</span>
+      <span><span class="cal-dot dot-near"></span>${tr('legendClose')}</span>
+      <span><span class="cal-dot dot-warn"></span>${tr('legendBehind')}</span>
+      <span><span class="cal-dot dot-bad"></span>${tr('legendFarBehind')}</span>
+      <span><span class="cal-dot dot-none"></span>${tr('legendNoEntry')}</span>
+      <span><span class="cal-legend-underline"></span>${tr('legendHasNote')}</span>
     </div>
-    <button class="btn btn-ghost" style="margin-top:var(--sp-lg);" id="calMonthSummary">View month summary</button>
+    <button class="btn btn-ghost" style="margin-top:var(--sp-lg);" id="calMonthSummary">${tr('viewMonthSummary')}</button>
   `;
 }
 function bindCalendarScreenEvents(){
@@ -1131,7 +1602,7 @@ function bindCalendarScreenEvents(){
 // mobile) saves it as an actual PDF file.
 function exportMonthPDF(monthDate){
   const t = computeTargets(monthDate);
-  const monthLabel = monthDate.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const monthLabel = monthDate.toLocaleDateString(localeCode(),{month:'long',year:'numeric'});
   const {start, end} = monthRange(monthDate);
   const {total} = sumRevenueBetween(start, end);
   const totalUC = totalUnexpectedCosts(monthDate);
@@ -1147,32 +1618,32 @@ function exportMonthPDF(monthDate){
   if(lastTotal>0){
     const pct = Math.round(((total-lastTotal)/lastTotal)*100);
     const color = pct>=0 ? '#3FA66B' : '#C06459';
-    deltaHTML = `<span style="color:${color};font-weight:700;">${pct>=0?'+':''}${pct}%</span> vs ${fmt(lastTotal)} ${data.currency} in ${lastMonthDate.toLocaleDateString('en-US',{month:'long'})}`;
+    deltaHTML = `<span style="color:${color};font-weight:700;">${pct>=0?'+':''}${pct}%</span> ${tr('printVsLastMonth', {value: fmt(lastTotal), currency: data.currency, month: lastMonthDate.toLocaleDateString(localeCode(),{month:'long'})})}`;
   }
 
   document.getElementById('printArea').innerHTML = `
     <div class="print-page">
-      <div class="print-h1">${escapeHtml(data.businessName||'Your Business')}</div>
-      <div class="print-sub">${monthLabel} — monthly statement</div>
+      <div class="print-h1">${escapeHtml(data.businessName||tr('businessFallback'))}</div>
+      <div class="print-sub">${tr('printSubtitle', {month: monthLabel})}</div>
 
       <div class="print-headline">
-        <div class="print-headline-label">Revenue</div>
+        <div class="print-headline-label">${tr('printRevenueLabel')}</div>
         <div class="print-headline-value">${fmt(total)} ${data.currency}</div>
         ${deltaHTML ? `<div class="print-headline-sub">${deltaHTML}</div>` : ''}
       </div>
       <div class="print-headline print-headline-secondary">
-        <div class="print-headline-label">Profit</div>
+        <div class="print-headline-label">${tr('printProfitLabel')}</div>
         <div class="print-headline-value">${fmt(profit)} ${data.currency}</div>
       </div>
 
       <div class="print-stats">
-        <div><div class="print-stat-label">Target</div><div class="print-stat-value">${fmt(t.monthlyTarget)} ${data.currency}</div></div>
-        <div><div class="print-stat-label">Progress</div><div class="print-stat-value">${progressPct}%</div></div>
-        <div><div class="print-stat-label">Fixed costs</div><div class="print-stat-value">${fmt(t.fixed)} ${data.currency}</div></div>
-        <div><div class="print-stat-label">Unexpected costs</div><div class="print-stat-value">${fmt(totalUC)} ${data.currency}</div></div>
+        <div><div class="print-stat-label">${tr('printTargetLabel')}</div><div class="print-stat-value">${fmt(t.monthlyTarget)} ${data.currency}</div></div>
+        <div><div class="print-stat-label">${tr('printProgressLabel')}</div><div class="print-stat-value">${progressPct}%</div></div>
+        <div><div class="print-stat-label">${tr('printFixedCostsLabel')}</div><div class="print-stat-value">${fmt(t.fixed)} ${data.currency}</div></div>
+        <div><div class="print-stat-label">${tr('printUnexpectedCostsLabel')}</div><div class="print-stat-value">${fmt(totalUC)} ${data.currency}</div></div>
       </div>
 
-      <div class="print-footer">Generated ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}.</div>
+      <div class="print-footer">${tr('printGeneratedOn', {date: new Date().toLocaleDateString(localeCode(),{month:'long',day:'numeric',year:'numeric'})})}</div>
     </div>
   `;
   window.print();
@@ -1180,17 +1651,17 @@ function exportMonthPDF(monthDate){
 
 function openDayEditor(iso){
   const date = new Date(iso+'T00:00:00');
-  const label = date.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
+  const label = date.toLocaleDateString(localeCode(),{weekday:'long', month:'long', day:'numeric'});
   const val = data.dailyEntries[iso];
   const note = (data.dailyNotes && data.dailyNotes[iso]) || '';
   openModal(`
     <div class="modal-handle"></div>
     <div class="subtle-title">${label}</div>
-    <div class="field"><label>Revenue (${data.currency})</label><input type="text" inputmode="decimal" id="dayRevenueInput" placeholder="0" value="${val!==undefined?val:''}"></div>
-    <div class="field" style="margin-bottom:0;"><label>Notes (optional)</label><input type="text" id="dayNoteInput" placeholder="e.g. Public holiday" value="${escapeHtml(note)}"></div>
+    <div class="field"><label>${tr('dayRevenueLabel', {currency: data.currency})}</label><input type="text" inputmode="decimal" id="dayRevenueInput" placeholder="0" value="${val!==undefined?val:''}"></div>
+    <div class="field" style="margin-bottom:0;"><label>${tr('notesOptionalLabel')}</label><input type="text" id="dayNoteInput" placeholder="${tr('dayNotePlaceholder')}" value="${escapeHtml(note)}"></div>
     <div class="btn-row" style="margin-top:20px;">
-      <button class="btn btn-ghost" id="cancelDay">Cancel</button>
-      <button class="btn" id="saveDay">Save</button>
+      <button class="btn btn-ghost" id="cancelDay">${tr('cancelBtn')}</button>
+      <button class="btn" id="saveDay">${tr('saveBtn')}</button>
     </div>
   `);
   document.getElementById('cancelDay').onclick = closeModal;
@@ -1231,8 +1702,8 @@ function monthlyMetricSeries(metric, n){
     }
     months.push({
       key,
-      label: d.toLocaleDateString('en-US',{month:'short'}),
-      full: d.toLocaleDateString('en-US',{month:'long',year:'numeric'}),
+      label: d.toLocaleDateString(localeCode(),{month:'short'}),
+      full: d.toLocaleDateString(localeCode(),{month:'long',year:'numeric'}),
       value,
       revenue,
       monthlyTarget: t.monthlyTarget,
@@ -1241,7 +1712,6 @@ function monthlyMetricSeries(metric, n){
   }
   return months;
 }
-// Highlights surface things the bar chart alone can't: which month actually
 // Highlights surface things the bar chart alone can't: which month actually
 // led, and how often the underlying target was actually met — neither is
 // duplicated anywhere else on this screen.
@@ -1312,11 +1782,11 @@ function reportsScreenHTML(){
   const thisMonth = months[months.length-1];
   const lastMonth = months[months.length-2];
   const isProfit = metric==='profit';
-  const metricLabel = isProfit ? 'Profit' : 'Revenue';
+  const metricLabel = isProfit ? tr('metricProfit') : tr('metricRevenue');
 
   let headlineHTML;
   if(monthsWithData===0){
-    headlineHTML = `<div class="report-empty">No revenue logged yet. Once you start adding daily entries, this is where you'll see your trend.</div>`;
+    headlineHTML = `<div class="report-empty">${tr('reportEmptyState')}</div>`;
   } else {
     let deltaHTML = '';
     if(lastMonth && lastMonth.hasData && lastMonth.value!==0){
@@ -1325,12 +1795,17 @@ function reportsScreenHTML(){
       deltaHTML = `<span class="report-headline-delta ${dir}">${pct>=0?'+':''}${pct}%</span>`;
     }
     const subParts = [];
-    if(lastMonth && lastMonth.hasData) subParts.push(`vs ${fmt(lastMonth.value)} ${data.currency} last month`);
-    else subParts.push('Check back next month to see a comparison');
-    if(isProfit) subParts.push('estimated from your margin and costs');
+    if(lastMonth && lastMonth.hasData) subParts.push(tr('reportVsLastMonth', {value: fmt(lastMonth.value), currency: data.currency}));
+    else subParts.push(tr('reportNoComparisonYet'));
+    if(isProfit){
+      const t = computeTargets(new Date());
+      const pct = Math.round(t.marginPct*100);
+      const noteKey = data.marginSource==='actual' ? 'reportEstimatedNoteActual' : 'reportEstimatedNoteDefault';
+      subParts.push(tr(noteKey, {pct, fixed: fmt(t.fixed), currency: data.currency}));
+    }
     headlineHTML = `
       <div class="report-headline">
-        <span class="report-headline-label">${metricLabel} this month</span>
+        <span class="report-headline-label">${tr('reportHeadlineLabel', {metric: metricLabel})}</span>
         <div class="report-headline-value">
           <span class="report-headline-figure">${fmt(thisMonth.value)} ${data.currency}</span>
           ${deltaHTML}
@@ -1346,17 +1821,17 @@ function reportsScreenHTML(){
   if(monthsWithData>=1){
     const h = computeReportHighlights(metric, months);
     highlightsHTML = `
-      <div class="report-section-label">Highlights</div>
+      <div class="report-section-label">${tr('reportHighlightsLabel')}</div>
       <div class="report-highlights">
         ${monthsWithData>=2 ? `
         <div class="report-highlight">
-          <span class="report-highlight-label">Best month</span>
+          <span class="report-highlight-label">${tr('highlightBestMonth')}</span>
           <span class="report-highlight-value">${h.best.full} · ${fmt(h.best.value)} ${data.currency}</span>
         </div>
         ` : ''}
         <div class="report-highlight">
-          <span class="report-highlight-label">${isProfit?'Months without a loss':'Months hitting target'}</span>
-          <span class="report-highlight-value">${h.wins} of ${h.total}</span>
+          <span class="report-highlight-label">${isProfit?tr('highlightWinsProfit'):tr('highlightWinsRevenue')}</span>
+          <span class="report-highlight-value">${tr('highlightWinsValue', {wins: h.wins, total: h.total})}</span>
         </div>
       </div>
     `;
@@ -1364,22 +1839,22 @@ function reportsScreenHTML(){
 
   return `
     <div class="cal-header">
-      <button class="icon-btn" id="reportsBack" aria-label="Back">‹</button>
-      <div class="cal-month-title">Reports</div>
+      <button class="icon-btn" id="reportsBack" aria-label="${tr('ariaBack')}">‹</button>
+      <div class="cal-month-title">${tr('reportsTitle')}</div>
       <div style="width:44px;"></div>
     </div>
     <div class="card">
       <div class="report-toggle">
-        <button class="report-toggle-btn${!isProfit?' active':''}" id="metricRevenueBtn">Revenue</button>
-        <button class="report-toggle-btn${isProfit?' active':''}" id="metricProfitBtn">Profit</button>
+        <button class="report-toggle-btn${!isProfit?' active':''}" id="metricRevenueBtn">${tr('metricRevenue')}</button>
+        <button class="report-toggle-btn${isProfit?' active':''}" id="metricProfitBtn">${tr('metricProfit')}</button>
       </div>
       ${headlineHTML}
       ${monthsWithData>0 ? `
-        <div class="report-section-label">Last 6 months</div>
+        <div class="report-section-label">${tr('reportLast6Months')}</div>
         ${barsHTML}
       ` : ''}
       ${highlightsHTML}
-      <button class="link-btn" id="viewYearBtn">View your year →</button>
+      <button class="link-btn" id="viewYearBtn">${tr('viewYourYear')}</button>
     </div>
   `;
 }
@@ -1405,15 +1880,15 @@ function renderYearWrapScreen(){
 function yearWrapScreenHTML(){
   const metric = reportsMetric;
   const isProfit = metric==='profit';
-  const metricLabel = isProfit ? 'Profit' : 'Revenue';
+  const metricLabel = isProfit ? tr('metricProfit') : tr('metricRevenue');
   const months = monthlyMetricSeries(metric, 12);
   const withData = months.filter(m=>m.hasData);
 
   let bodyHTML;
   if(withData.length===0){
     bodyHTML = `<div class="empty-state">
-      <div class="empty-state-title">Nothing to look back on yet</div>
-      <div class="empty-state-desc">Once you've logged a few months, this is where you'll see the year taking shape.</div>
+      <div class="empty-state-title">${tr('yearWrapEmptyTitle')}</div>
+      <div class="empty-state-desc">${tr('yearWrapEmptyDesc')}</div>
     </div>`;
   } else {
     const h = computeReportHighlights(metric, months);
@@ -1421,39 +1896,40 @@ function yearWrapScreenHTML(){
     const barsHTML = buildMonthBarsHTML(months, isProfit);
     const lc = computeLoggingConsistency();
     const lcPct = lc.totalWD>0 ? Math.round((lc.loggedWD/lc.totalWD)*100) : null;
+    const monthsUnit = withData.length===1 ? tr('monthSingular') : tr('monthsPlural');
 
     bodyHTML = `
       <div class="card">
-        <div class="report-section-label" style="margin-top:0;">The shape of your year</div>
+        <div class="report-section-label" style="margin-top:0;">${tr('yearWrapShapeLabel')}</div>
         ${barsHTML}
       </div>
       <div class="year-wrap-card">
-        <div class="year-wrap-label">${metricLabel}, last 12 months</div>
+        <div class="year-wrap-label">${tr('yearWrapMetricLast12', {metric: metricLabel})}</div>
         <div class="year-wrap-value">${fmt(total)} ${data.currency}</div>
-        <div class="year-wrap-sub">across ${withData.length} month${withData.length===1?'':'s'} tracked</div>
+        <div class="year-wrap-sub">${tr('yearWrapAcrossMonths', {count: withData.length, unit: monthsUnit})}</div>
       </div>
       <div class="year-wrap-card">
-        <div class="year-wrap-label">Best month</div>
+        <div class="year-wrap-label">${tr('highlightBestMonth')}</div>
         <div class="year-wrap-value">${fmt(h.best.value)} ${data.currency}</div>
         <div class="year-wrap-sub">${h.best.full}</div>
       </div>
       ${withData.length>=2 ? `
       <div class="year-wrap-card">
-        <div class="year-wrap-label">Slowest month</div>
+        <div class="year-wrap-label">${tr('highlightSlowestMonth')}</div>
         <div class="year-wrap-value">${fmt(h.worst.value)} ${data.currency}</div>
         <div class="year-wrap-sub">${h.worst.full}</div>
       </div>
       ` : ''}
       <div class="year-wrap-card">
-        <div class="year-wrap-label">${isProfit?'Months without a loss':'Months hitting target'}</div>
-        <div class="year-wrap-value">${h.wins} of ${h.total}</div>
-        <div class="year-wrap-sub">${Math.round((h.wins/h.total)*100)}% of tracked months</div>
+        <div class="year-wrap-label">${isProfit?tr('highlightWinsProfit'):tr('highlightWinsRevenue')}</div>
+        <div class="year-wrap-value">${tr('highlightWinsValue', {wins: h.wins, total: h.total})}</div>
+        <div class="year-wrap-sub">${tr('yearWrapPctTrackedMonths', {pct: Math.round((h.wins/h.total)*100)})}</div>
       </div>
       ${lcPct!==null ? `
       <div class="year-wrap-card">
-        <div class="year-wrap-label">Logging consistency</div>
+        <div class="year-wrap-label">${tr('highlightLoggingConsistency')}</div>
         <div class="year-wrap-value">${lcPct}%</div>
-        <div class="year-wrap-sub">${fmt(lc.loggedWD)} of ${fmt(lc.totalWD)} working days logged</div>
+        <div class="year-wrap-sub">${tr('yearWrapWorkingDaysLogged', {logged: fmt(lc.loggedWD), total: fmt(lc.totalWD)})}</div>
       </div>
       ` : ''}
     `;
@@ -1461,8 +1937,8 @@ function yearWrapScreenHTML(){
 
   return `
     <div class="cal-header">
-      <button class="icon-btn" id="yearWrapBack" aria-label="Back">‹</button>
-      <div class="cal-month-title">Your year</div>
+      <button class="icon-btn" id="yearWrapBack" aria-label="${tr('ariaBack')}">‹</button>
+      <div class="cal-month-title">${tr('yearWrapTitle')}</div>
       <div style="width:44px;"></div>
     </div>
     ${bodyHTML}
@@ -1525,7 +2001,7 @@ document.addEventListener('keydown', function(e){
 
 function openWeekDetails(){
   const now = new Date();
-  const t = computeTargets(now);
+  const t2 = computeTargets(now);
   const {start,end} = getWeekRange(now);
   const {total, days} = sumRevenueBetween(start,end);
   const cappedNow = now<end ? now : end;
@@ -1537,50 +2013,51 @@ function openWeekDetails(){
   const avg = total/elapsedWeight;
   let best=null, worst=null;
   days.forEach(d=>{ if(!best||d.val>best.val) best=d; if(!worst||d.val<worst.val) worst=d; });
-  const pctDone = t.weeklyTarget>0 ? Math.round((total/t.weeklyTarget)*100) : 0;
+  const pctDone = t2.weeklyTarget>0 ? Math.round((total/t2.weeklyTarget)*100) : 0;
 
   openModal(`
     <div class="modal-handle"></div>
-    <div class="subtle-title">Week of ${start.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${end.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>
+    <div class="subtle-title">${tr('weekOfLabel', {start: start.toLocaleDateString(localeCode(),{month:'short',day:'numeric'}), end: end.toLocaleDateString(localeCode(),{month:'short',day:'numeric'})})}</div>
     ${days.length===0 ? `<div class="empty-state">
-      <div class="empty-state-title">No entries yet this week</div>
-      <div class="empty-state-desc">Log a day from the dashboard or the calendar and your weekly progress will show up here.</div>
+      <div class="empty-state-title">${tr('weekEmptyTitle')}</div>
+      <div class="empty-state-desc">${tr('weekEmptyDesc')}</div>
     </div>` : `
-    <div class="row"><span class="rlabel">Revenue</span><span class="rvalue">${fmt(total)} ${data.currency}</span></div>
-    <div class="row"><span class="rlabel">Target</span><span class="rvalue">${fmt(t.weeklyTarget)} ${data.currency}</span></div>
-    <div class="row"><span class="rlabel">Completed</span><span class="rvalue">${pctDone}%</span></div>
-    <div class="row"><span class="rlabel">Remaining</span><span class="rvalue">${fmt(Math.max(t.weeklyTarget-total,0))} ${data.currency}</span></div>
-    <div class="row"><span class="rlabel">Average daily</span><span class="rvalue">${fmt(avg)} ${data.currency}</span></div>
-    <div class="row"><span class="rlabel">Best day</span><span class="rvalue">${best?fmt(best.val)+' · '+niceDate(best.iso):'—'}</span></div>
-    <div class="row"><span class="rlabel">Lowest day</span><span class="rvalue">${worst?fmt(worst.val)+' · '+niceDate(worst.iso):'—'}</span></div>
+    <div class="row"><span class="rlabel">${tr('metricRevenue')}</span><span class="rvalue">${fmt(total)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">${tr('targetLabel')}</span><span class="rvalue">${fmt(t2.weeklyTarget)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">${tr('completedLabel')}</span><span class="rvalue">${pctDone}%</span></div>
+    <div class="row"><span class="rlabel">${tr('remainingLabel')}</span><span class="rvalue">${fmt(Math.max(t2.weeklyTarget-total,0))} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">${tr('averageDailyLabel')}</span><span class="rvalue">${fmt(avg)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">${tr('bestDayLabel')}</span><span class="rvalue">${best?fmt(best.val)+' · '+niceDate(best.iso):'—'}</span></div>
+    <div class="row"><span class="rlabel">${tr('lowestDayLabel')}</span><span class="rvalue">${worst?fmt(worst.val)+' · '+niceDate(worst.iso):'—'}</span></div>
     `}
-    <button class="btn" style="margin-top:18px;" id="closeDetail">Close</button>
+    <button class="btn" style="margin-top:18px;" id="closeDetail">${tr('closeBtn')}</button>
   `);
   document.getElementById('closeDetail').onclick = closeModal;
 }
 
 function openMonthDetails(monthDate){
   const now = monthDate ? new Date(monthDate) : new Date();
-  const t = computeTargets(now);
+  const t2 = computeTargets(now);
   const {start,end} = monthRange(now);
   const {total} = sumRevenueBetween(start,end);
   const totalUC = totalUnexpectedCosts(now);
-  const profit = total*t.marginPct - t.fixed - totalUC;
-  const progressPct = Math.round(Math.min(100, (total/(t.monthlyTarget||1))*100));
+  const profit = total*t2.marginPct - t2.fixed - totalUC;
+  const progressPct = Math.round(Math.min(100, (total/(t2.monthlyTarget||1))*100));
 
   openModal(`
     <div class="modal-handle"></div>
-    <div class="subtle-title">${now.toLocaleDateString('en-US',{month:'long', year:'numeric'})}</div>
-    <div class="row"><span class="rlabel">Revenue</span><span class="rvalue">${fmt(total)} ${data.currency}</span></div>
-    <div class="row"><span class="rlabel">Monthly target${t.salaryGoal>0?' (incl. salary goal)':''}</span><span class="rvalue">${fmt(t.monthlyTarget)} ${data.currency}</span></div>
-    <div class="row"><span class="rlabel">Planned daily target</span><span class="rvalue">${fmt(t.dailyTarget)} ${data.currency}</span></div>
-    <div class="row"><span class="rlabel">Remaining</span><span class="rvalue">${fmt(Math.max(t.monthlyTarget-total,0))} ${data.currency}</span></div>
-    <div class="row"><span class="rlabel">Progress</span><span class="rvalue">${progressPct}%</span></div>
-    ${t.salaryGoal>0 ? `<div class="row"><span class="rlabel">Break-even only</span><span class="rvalue">${fmt(t.breakevenMonthly)} ${data.currency}</span></div>` : ''}
-    <div class="row"><span class="rlabel">Fixed costs</span><span class="rvalue">${fmt(t.fixed)} ${data.currency}</span></div>
-    <div class="row" id="rowUnexpectedCosts" style="cursor:pointer;"><span class="rlabel">Unexpected costs</span><span class="rvalue">${fmt(totalUC)} ${data.currency} <span style="color:var(--text-faint);">›</span></span></div>
-    <div class="row"><span class="rlabel">Estimated profit</span><span class="rvalue">${fmt(profit)} ${data.currency}</span></div>
-    <button class="btn" style="margin-top:18px;" id="closeDetail">Close</button>
+    <div class="subtle-title">${now.toLocaleDateString(localeCode(),{month:'long', year:'numeric'})}</div>
+    <div class="row"><span class="rlabel">${tr('metricRevenue')}</span><span class="rvalue">${fmt(total)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">${tr('monthlyTargetLabel')}${t2.salaryGoal>0?tr('salaryGoalSuffix'):''}</span><span class="rvalue">${fmt(t2.monthlyTarget)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">${tr('plannedDailyTargetLabel')}</span><span class="rvalue">${fmt(t2.dailyTarget)} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">${tr('remainingLabel')}</span><span class="rvalue">${fmt(Math.max(t2.monthlyTarget-total,0))} ${data.currency}</span></div>
+    <div class="row"><span class="rlabel">${tr('progressLabel')}</span><span class="rvalue">${progressPct}%</span></div>
+    ${t2.salaryGoal>0 ? `<div class="row"><span class="rlabel">${tr('breakevenOnlyLabel')}</span><span class="rvalue">${fmt(t2.breakevenMonthly)} ${data.currency}</span></div>` : ''}
+    <div class="row"><span class="rlabel">${tr('marginLabel')}</span><span class="rvalue">${Math.round(t2.marginPct*100)}%</span></div>
+    <div class="row"><span class="rlabel">${tr('settingsFixedCostsTitle')}</span><span class="rvalue">${fmt(t2.fixed)} ${data.currency}</span></div>
+    <div class="row" id="rowUnexpectedCosts" style="cursor:pointer;"><span class="rlabel">${tr('unexpectedCostsLabel')}</span><span class="rvalue">${fmt(totalUC)} ${data.currency} <span style="color:var(--text-faint);">›</span></span></div>
+    <div class="row"><span class="rlabel">${tr('estimatedProfitLabel')}</span><span class="rvalue">${fmt(profit)} ${data.currency}</span></div>
+    <button class="btn" style="margin-top:18px;" id="closeDetail">${tr('closeBtn')}</button>
   `);
   document.getElementById('closeDetail').onclick = closeModal;
   document.getElementById('rowUnexpectedCosts').onclick = ()=> openUnexpectedCosts(now);
@@ -1593,22 +2070,22 @@ function openUnexpectedCosts(monthDate){
     <div class="modal-handle"></div>
     <div class="modal-header">
       <button class="modal-back" id="backUC">←</button>
-      <div class="subtle-title">Unexpected costs</div>
+      <div class="subtle-title">${tr('unexpectedCostsLabel')}</div>
     </div>
-    <div class="subtle-desc">${now.toLocaleDateString('en-US',{month:'long', year:'numeric'})}</div>
+    <div class="subtle-desc">${now.toLocaleDateString(localeCode(),{month:'long', year:'numeric'})}</div>
     ${list.length ? `<div class="card" style="padding:6px 16px;" id="ucListCard">
       ${list.map(c=>`
         <div class="cost-row custom" data-id="${c.id}">
-          <input type="text" class="cost-name-input" placeholder="Description" value="${escapeHtml(c.name||'')}">
+          <input type="text" class="cost-name-input" placeholder="${tr('descriptionPlaceholder')}" value="${escapeHtml(c.name||'')}">
           <input type="text" inputmode="decimal" class="cost-amount" placeholder="0" value="${c.amount||''}">
           <button class="cost-remove" data-remove="${c.id}">×</button>
         </div>`).join('')}
     </div>` : `<div class="empty-state" id="ucEmpty">
-      <div class="empty-state-title">Nothing here yet</div>
-      <div class="empty-state-desc">Log anything outside your usual fixed costs — a repair, an unplanned supply run, a one-off fee — and it'll factor into this month's estimated profit.</div>
+      <div class="empty-state-title">${tr('ucEmptyTitle')}</div>
+      <div class="empty-state-desc">${tr('ucEmptyDesc')}</div>
     </div>`}
-    <div class="add-link" id="addUC">+ Add cost</div>
-    <button class="btn" style="margin-top:20px;" id="closeUC">Close</button>
+    <div class="add-link" id="addUC">${tr('addCostBtn')}</div>
+    <button class="btn" style="margin-top:20px;" id="closeUC">${tr('closeBtn')}</button>
   `);
   document.getElementById('backUC').onclick = ()=> openMonthDetails(now);
   document.getElementById('closeUC').onclick = ()=> openMonthDetails(now);
@@ -1647,32 +2124,34 @@ function openSettings(){
   openModal(`
     <div class="modal-handle"></div>
     <div class="modal-header">
-      <button class="modal-back" id="closeMainSettings" aria-label="Close">
+      <button class="modal-back" id="closeMainSettings" aria-label="${tr('ariaClose')}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
           <line x1="6" y1="6" x2="18" y2="18"/>
           <line x1="18" y1="6" x2="6" y2="18"/>
         </svg>
       </button>
-      <div class="subtle-title">Settings</div>
+      <div class="subtle-title">${tr('settingsTitle')}</div>
     </div>
-    <div class="subtle-desc">Manage your business configuration and targets.</div>
+    <div class="subtle-desc">${tr('settingsDesc')}</div>
     <div class="settings-list" style="margin-bottom:var(--sp-lg);">
-      <div class="settings-item" id="stAppearance"><span>Appearance</span><span class="chev">›</span></div>
-      <div class="settings-item" id="stFixed"><span>Fixed costs &amp; salary goal</span><span class="chev">›</span></div>
-      <div class="settings-item" id="stSchedule"><span>Working days</span><span class="chev">›</span></div>
-      <div class="settings-item" id="stMargin"><span>Update monthly margin</span><span class="chev">›</span></div>
-      <div class="settings-item" id="stBusiness"><span>Business name &amp; currency</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stAppearance"><span>${tr('settingsAppearance')}</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stLanguage"><span>${tr('settingsLanguage')}</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stFixed"><span>${tr('settingsFixedCosts')}</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stSchedule"><span>${tr('settingsWorkingDays')}</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stMargin"><span>${tr('settingsUpdateMargin')}</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stBusiness"><span>${tr('settingsBusinessCurrency')}</span><span class="chev">›</span></div>
     </div>
-    <div class="report-section-label" style="margin-top:0;">Backup</div>
+    <div class="report-section-label" style="margin-top:0;">${tr('settingsBackupLabel')}</div>
     <div class="settings-list" style="margin-bottom:var(--sp-lg);">
-      <div class="settings-item" id="stExport"><span>Export data</span><span class="chev">›</span></div>
-      <div class="settings-item" id="stImport"><span>Import data</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stExport"><span>${tr('settingsExportData')}</span><span class="chev">›</span></div>
+      <div class="settings-item" id="stImport"><span>${tr('settingsImportData')}</span><span class="chev">›</span></div>
     </div>
-    <button class="btn" style="background:var(--attention);" id="stReset">Reset all data</button>
-    <div class="about-note">Data is stored only on this device.</div>
+    <button class="btn" style="background:var(--attention);" id="stReset">${tr('settingsResetAll')}</button>
+    <div class="about-note">${tr('settingsDataLocalNote')}</div>
   `);
   document.getElementById('closeMainSettings').onclick = ()=>{ closeModal(); renderApp(); };
   document.getElementById('stAppearance').onclick = openThemeEdit;
+  document.getElementById('stLanguage').onclick = openLanguageEdit;
   document.getElementById('stFixed').onclick = openFixedCostsEdit;
   document.getElementById('stSchedule').onclick = openScheduleEdit;
   document.getElementById('stMargin').onclick = openMonthlyUpdate;
@@ -1702,14 +2181,14 @@ function openBackupImport(){
     <div class="modal-handle"></div>
     <div class="modal-header">
       <button class="modal-back" id="backImport">←</button>
-      <div class="subtle-title">Import data</div>
+      <div class="subtle-title">${tr('settingsImportData')}</div>
     </div>
-    <div class="subtle-desc">Choose a backup file exported from this app. This replaces everything currently on this device — your current data isn't kept unless you've exported it separately first.</div>
+    <div class="subtle-desc">${tr('importDesc')}</div>
     <input type="file" accept="application/json" id="importFileInput" style="margin:var(--sp-md) 0;width:100%;">
     <div id="importPreview"></div>
     <div class="btn-row" style="margin-top:var(--sp-xl);">
-      <button class="btn btn-ghost" id="cancelImport">Cancel</button>
-      <button class="btn" id="confirmImport" style="background:var(--attention);opacity:0.5;pointer-events:none;">Replace all data</button>
+      <button class="btn btn-ghost" id="cancelImport">${tr('cancelBtn')}</button>
+      <button class="btn" id="confirmImport" style="background:var(--attention);opacity:0.5;pointer-events:none;">${tr('replaceAllData')}</button>
     </div>
   `);
   document.getElementById('backImport').onclick = openSettings;
@@ -1731,11 +2210,12 @@ function openBackupImport(){
         }
         pendingImportData = incoming;
         const entryCount = Object.keys(incoming.dailyEntries||{}).length;
-        preview.innerHTML = `<div class="field-hint" style="margin-top:var(--sp-sm);">Looks like a valid backup — ${entryCount} logged day${entryCount===1?'':'s'} for "${escapeHtml(incoming.businessName||'your business')}".</div>`;
+        const unit = entryCount===1 ? tr('daySingular') : tr('daysPlural');
+        preview.innerHTML = `<div class="field-hint" style="margin-top:var(--sp-sm);">${tr('importValidPreview', {count: entryCount, unit, name: escapeHtml(incoming.businessName||tr('businessFallback'))})}</div>`;
         confirmBtn.style.opacity = '1'; confirmBtn.style.pointerEvents = 'auto';
       }catch(e){
         pendingImportData = null;
-        preview.innerHTML = `<div class="field-hint" style="color:var(--attention);margin-top:var(--sp-sm);">This doesn't look like a valid Mezian backup file.</div>`;
+        preview.innerHTML = `<div class="field-hint" style="color:var(--attention);margin-top:var(--sp-sm);">${tr('importInvalidFile')}</div>`;
         confirmBtn.style.opacity = '0.5'; confirmBtn.style.pointerEvents = 'none';
       }
     };
@@ -1753,17 +2233,17 @@ function openBackupImport(){
 function openThemeEdit(){
   const current = getThemePref();
   const options = [
-    {value:'system', label:'System', sub:'Matches your device setting'},
-    {value:'light', label:'Light', sub:''},
-    {value:'dark', label:'Dark', sub:''}
+    {value:'system', label:tr('themeSystem'), sub:tr('themeSystemSub')},
+    {value:'light', label:tr('themeLight'), sub:''},
+    {value:'dark', label:tr('themeDark'), sub:''}
   ];
   openModal(`
     <div class="modal-handle"></div>
     <div class="modal-header">
       <button class="modal-back" id="backTheme">←</button>
-      <div class="subtle-title">Appearance</div>
+      <div class="subtle-title">${tr('settingsAppearance')}</div>
     </div>
-    <div class="subtle-desc">Choose how the app looks on this device.</div>
+    <div class="subtle-desc">${tr('appearanceDesc')}</div>
     <div class="settings-list" id="themeOptions" style="margin-bottom:var(--sp-lg);">
       ${options.map(o=>`
         <div class="settings-item" data-theme-value="${o.value}">
@@ -1778,22 +2258,56 @@ function openThemeEdit(){
   });
 }
 
+function openLanguageEdit(){
+  const current = LANG;
+  const options = [
+    {value:'en', label:tr('languageEnglish')},
+    {value:'fr', label:tr('languageFrench')}
+  ];
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="backLanguage">←</button>
+      <div class="subtle-title">${tr('settingsLanguage')}</div>
+    </div>
+    <div class="subtle-desc">${tr('languageDesc')}</div>
+    <div class="settings-list" id="languageOptions" style="margin-bottom:var(--sp-lg);">
+      ${options.map(o=>`
+        <div class="settings-item" data-lang-value="${o.value}">
+          <span>${o.label}</span>
+          <span class="chev" style="color:var(--brand);">${current===o.value?'✓':''}</span>
+        </div>`).join('')}
+    </div>
+  `);
+  document.getElementById('backLanguage').onclick = openSettings;
+  document.querySelectorAll('#languageOptions .settings-item').forEach(item=>{
+    item.onclick = ()=>{
+      if(item.dataset.langValue === LANG) return;
+      setLangPref(item.dataset.langValue);
+      renderApp();
+      openLanguageEdit();
+    };
+  });
+}
+
 function openResetConfirm(){
   const entryCount = Object.keys(data.dailyEntries||{}).length;
+  const unit = entryCount===1 ? tr('daySingular') : tr('daysPlural');
+  const confirmWord = tr('resetConfirmWord');
   openModal(`
     <div class="modal-handle"></div>
     <div class="modal-header">
       <button class="modal-back" id="backReset">←</button>
-      <div class="subtle-title">Reset all data</div>
+      <div class="subtle-title">${tr('settingsResetAll')}</div>
     </div>
-    <div class="subtle-desc">This permanently deletes ${entryCount} logged day${entryCount===1?'':'s'} of revenue, your fixed costs, targets, and settings, and takes you back to setup. This cannot be undone.</div>
+    <div class="subtle-desc">${tr('resetDesc', {count: entryCount, unit})}</div>
     <div class="field" style="margin-bottom:0;">
-      <label>Type DELETE to confirm</label>
-      <input type="text" id="resetConfirmInput" placeholder="DELETE" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <label>${tr('resetTypeConfirm', {word: confirmWord})}</label>
+      <input type="text" id="resetConfirmInput" placeholder="${confirmWord}" autocapitalize="off" autocomplete="off" spellcheck="false">
     </div>
     <div class="btn-row" style="margin-top:var(--sp-xl);">
-      <button class="btn btn-ghost" id="cancelReset">Cancel</button>
-      <button class="btn" id="confirmReset" style="background:var(--attention);opacity:0.5;pointer-events:none;">Delete everything</button>
+      <button class="btn btn-ghost" id="cancelReset">${tr('cancelBtn')}</button>
+      <button class="btn" id="confirmReset" style="background:var(--attention);opacity:0.5;pointer-events:none;">${tr('deleteEverything')}</button>
     </div>
   `);
   document.getElementById('backReset').onclick = openSettings;
@@ -1801,12 +2315,12 @@ function openResetConfirm(){
   const input = document.getElementById('resetConfirmInput');
   const confirmBtn = document.getElementById('confirmReset');
   input.addEventListener('input', ()=>{
-    const match = input.value === 'DELETE';
+    const match = input.value === confirmWord;
     confirmBtn.style.opacity = match ? '1' : '0.5';
     confirmBtn.style.pointerEvents = match ? 'auto' : 'none';
   });
   confirmBtn.onclick = ()=>{
-    if(input.value !== 'DELETE') return;
+    if(input.value !== confirmWord) return;
     try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
     data = null;
     closeModal();
@@ -1820,18 +2334,18 @@ function openBusinessEdit(){
     <div class="modal-handle"></div>
     <div class="modal-header">
       <button class="modal-back" id="backBiz">←</button>
-      <div class="subtle-title">Business</div>
+      <div class="subtle-title">${tr('businessEditTitle')}</div>
     </div>
-    <div class="field"><label>Business name</label><input type="text" id="bizName" value="${escapeHtml(data.businessName||'')}"></div>
-    <div class="field" style="margin-bottom:0;"><label>Currency</label>
+    <div class="field"><label>${tr('businessNameLabel')}</label><input type="text" id="bizName" value="${escapeHtml(data.businessName||'')}"></div>
+    <div class="field" style="margin-bottom:0;"><label>${tr('currencyLabel')}</label>
       ${hasEntries ? `
         <div class="locked-field">${data.currency}</div>
-        <div class="field-hint">Currency is locked once you've logged revenue — switching it wouldn't convert past entries, only relabel them.</div>
+        <div class="field-hint">${tr('currencyLockedHint')}</div>
       ` : `
         <select id="bizCurrency">${CURRENCIES.map(c=>`<option value="${c}" ${c===data.currency?'selected':''}>${c}</option>`).join('')}</select>
       `}
     </div>
-    <button class="btn" style="margin-top:var(--sp-xl);" id="saveBiz">Save changes</button>
+    <button class="btn" style="margin-top:var(--sp-xl);" id="saveBiz">${tr('saveChanges')}</button>
   `);
   document.getElementById('backBiz').onclick = openSettings;
   document.getElementById('saveBiz').onclick = ()=>{
@@ -1850,23 +2364,23 @@ function openScheduleEdit(){
     <div class="modal-handle"></div>
     <div class="modal-header">
       <button class="modal-back" id="backSchedule">←</button>
-      <div class="subtle-title">Working days</div>
+      <div class="subtle-title">${tr('settingsWorkingDays')}</div>
     </div>
-    <div class="subtle-desc">Choose which days you typically work.</div>
+    <div class="subtle-desc">${tr('scheduleDesc')}</div>
     <div class="card" style="padding:var(--sp-lg) var(--sp-lg); margin-bottom:var(--sp-xl);">
       <div class="day-pills" id="scheduleDayPills"></div>
     </div>
-    <button class="btn" id="saveSchedule">Save changes</button>
+    <button class="btn" id="saveSchedule">${tr('saveChanges')}</button>
   `);
   bindDayPills('scheduleDayPills', draft);
   document.getElementById('backSchedule').onclick = openSettings;
   document.getElementById('saveSchedule').onclick = ()=>{
-    if(Object.values(draft).every(w=>!w)){ alert('Pick at least one working day.'); return; }
+    if(Object.values(draft).every(w=>!w)){ alert(tr('scheduleMinDaysAlert')); return; }
     data.workingDays = draft; saveData(data); openSettings();
   };
 }
 function dayPillsMarkup(weights){
-  return DAY_NAMES.map((d,i)=>`<div class="day-pill ${weights[i]?'on':''}" data-day="${i}">${d}</div>`).join('');
+  return dayNames().map((d,i)=>`<div class="day-pill ${weights[i]?'on':''}" data-day="${i}">${d}</div>`).join('');
 }
 function bindDayPills(containerId, weights){
   const container = document.getElementById(containerId);
@@ -1881,12 +2395,12 @@ function openMonthlyUpdate(){
     <div class="modal-handle"></div>
     <div class="modal-header">
       <button class="modal-back" id="backM">←</button>
-      <div class="subtle-title">Monthly margin</div>
+      <div class="subtle-title">${tr('monthlyMarginTitle')}</div>
     </div>
-    <div class="subtle-desc">Enter last month's actual totals to calculate your real contribution margin. This helps set accurate daily targets.</div>
-    <div class="field"><label>Total revenue (${data.currency})</label><input type="text" inputmode="decimal" id="mRevenue" value="${data.lastRevenue||''}"></div>
-    <div class="field" style="margin-bottom:0;"><label>Total variable costs (${data.currency})</label><input type="text" inputmode="decimal" id="mVarCosts" value="${data.lastVariableCosts||''}"></div>
-    <button class="btn" style="margin-top:var(--sp-xl);" id="saveM">Save changes</button>
+    <div class="subtle-desc">${tr('monthlyMarginDesc')}</div>
+    <div class="field"><label>${tr('totalRevenueLabel', {currency: data.currency})}</label><input type="text" inputmode="decimal" id="mRevenue" value="${data.lastRevenue||''}"></div>
+    <div class="field" style="margin-bottom:0;"><label>${tr('totalVarCostsLabel', {currency: data.currency})}</label><input type="text" inputmode="decimal" id="mVarCosts" value="${data.lastVariableCosts||''}"></div>
+    <button class="btn" style="margin-top:var(--sp-xl);" id="saveM">${tr('saveChanges')}</button>
   `);
   document.getElementById('backM').onclick = openSettings;
   document.getElementById('saveM').onclick = ()=>{
@@ -1896,7 +2410,7 @@ function openMonthlyUpdate(){
     if(rev>0){
       data.marginPct = Math.max(0.05, Math.min(0.95, 1-(varC/rev)));
       data.marginSource = 'actual';
-      data.marginMonth = new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'});
+      data.marginMonth = new Date().toLocaleDateString(localeCode(),{month:'long',year:'numeric'});
     } else {
       data.marginPct = 0.75; data.marginSource = 'estimated'; data.marginMonth = null;
     }
@@ -1905,52 +2419,109 @@ function openMonthlyUpdate(){
   };
 }
 
-function openFixedCostsEdit(){ renderFixedCostsForm(true); }
+function openFixedCostsEdit(){
+  const wrap = document.getElementById('modalBg');
+  const container = document.getElementById('modalSheet');
+  renderFixedCostsFormShared(container, {
+    modalChrome: true,
+    getFixedCosts: ()=> (data && data.fixedCosts) || [],
+    getSalary: ()=> (data && data.desiredSalary) || '',
+    requireAtLeastOne: false,
+    saveLabelKey: 'saveChanges',
+    onBack: openSettings,
+    onSave: (fixedCosts, salary)=>{
+      data.fixedCosts = fixedCosts;
+      data.desiredSalary = salary;
+      snapshotMonthSettings(new Date());
+      saveData(data);
+      openSettings();
+    }
+  });
+  wrap.classList.add('active');
+}
 
 // Single batched list — no one-question-per-screen for a flat list of numbers.
-function renderFixedCostsForm(isEditMode){
+// This is the one implementation of the fixed-costs form, shared by both the
+// Settings "Edit" flow (modalChrome:true, writes straight to `data`) and the
+// setup wizard's costs step (modalChrome:false, writes via onSave once the
+// user continues, and can require at least one cost — see renderStepCosts
+// below). Previously these were two separate copies of this same form that
+// had to be kept in sync by hand; now a change here reaches both.
+function renderFixedCostsFormShared(container, opts){
   const preset = {};
   PRESET_COST_FIELDS.forEach(f=>{
-    const existing = (data && data.fixedCosts || []).find(c=>c.name===f.label);
+    const existing = (opts.getFixedCosts()||[]).find(c=>costMatchesField(c,f));
     preset[f.key] = existing ? existing.amount : '';
   });
-  let custom = (data && data.fixedCosts || []).filter(c=>!PRESET_COST_FIELDS.some(f=>f.label===c.name)).map(c=>({name:c.name, amount:c.amount}));
+  let custom = (opts.getFixedCosts()||[])
+    .filter(c=>!PRESET_COST_FIELDS.some(f=>costMatchesField(c,f)))
+    .map(c=>({name:c.name, amount:c.amount}));
 
-  const container = isEditMode ? document.getElementById('modalSheet') : document.getElementById('setupContainer');
-  const wrap = document.getElementById('modalBg');
+  function collectFixedCosts(){
+    const fixedCosts = [];
+    PRESET_COST_FIELDS.forEach(f=>{
+      const amt = parseFloat(document.querySelector(`.cost-amount[data-key="${f.key}"]`).value)||0;
+      if(amt>0) fixedCosts.push({name:f.key, amount:amt});
+    });
+    document.querySelectorAll('#customRows .cost-row').forEach(row=>{
+      const name = row.querySelector('.cost-name-input').value.trim();
+      const amt = parseFloat(row.querySelector('.cost-amount').value)||0;
+      if(name || amt>0) fixedCosts.push({name: name||tr('costDefaultFallback'), amount: amt});
+    });
+    return fixedCosts;
+  }
+  function collectSalary(){
+    return parseFloat(document.getElementById('salaryInput').value)||0;
+  }
+  // Lets a caller (the setup wizard's language-switch presave hook) pull the
+  // in-progress values out of the DOM without pressing the primary button.
+  if(opts.registerCollector){
+    opts.registerCollector(()=> opts.onCollect && opts.onCollect(collectFixedCosts(), collectSalary()));
+  }
 
   function html(){
     return `
-      ${isEditMode?'<div class="modal-handle"></div>':''}
-      ${isEditMode?`
+      ${opts.modalChrome?'<div class="modal-handle"></div>':''}
+      ${opts.modalChrome?`
       <div class="modal-header">
         <button class="modal-back" id="backFixed">←</button>
-        <div class="subtle-title">Fixed costs</div>
-      </div>`:'<div class="subtle-title">Fixed costs</div>'}
-      <div class="subtle-desc">Your typical recurring monthly costs. Leave blank for anything that doesn't apply.</div>
+        <div class="subtle-title">${tr('settingsFixedCostsTitle')}</div>
+      </div>`:`<div class="subtle-title">${tr('settingsFixedCostsTitle')}</div>`}
+      <div class="subtle-desc">${tr('fixedCostsDesc')}</div>
       <div class="card" style="padding:var(--sp-md) var(--sp-lg); margin-bottom:var(--sp-lg);">
         ${PRESET_COST_FIELDS.map(f=>`
           <div class="cost-row">
-            <span class="cost-name">${f.label}</span>
+            <span class="cost-name">${tr(f.labelKey)}</span>
             <input type="text" inputmode="decimal" class="cost-amount" data-key="${f.key}" placeholder="0" value="${preset[f.key]}">
           </div>`).join('')}
       </div>
       <div id="customRows"></div>
-      <div class="add-link" id="addCustomRow">+ Add another cost</div>
+      <div class="add-link" id="addCustomRow">${tr('addAnotherCost')}</div>
       <div class="field" style="margin-top:var(--sp-xl);margin-bottom:0;">
-        <label>Desired monthly salary for yourself (optional)</label>
-        <input type="text" inputmode="decimal" id="salaryInput" value="${(data && data.desiredSalary) || ''}" placeholder="0">
+        <label>${tr('desiredSalaryLabel')}</label>
+        <input type="text" inputmode="decimal" id="salaryInput" value="${opts.getSalary()||''}" placeholder="0">
       </div>
-      <button class="btn" style="margin-top:var(--sp-xl);" id="saveFixed">${isEditMode?'Save changes':'Continue'}</button>
+      ${opts.requireAtLeastOne?`<div class="field-hint" id="costsRequiredError" style="color:var(--attention);display:none;margin-top:var(--sp-md);">${tr('fixedCostsRequiredError')}</div>`:''}
+      ${opts.modalChrome
+        ? `<button class="btn" style="margin-top:var(--sp-xl);" id="saveFixed">${tr(opts.saveLabelKey)}</button>`
+        : `<div class="btn-row" style="margin-top:20px;">
+             <button class="btn btn-ghost" id="backFixed">${tr('backBtn')}</button>
+             <button class="btn" id="saveFixed">${tr(opts.saveLabelKey)}</button>
+           </div>`}
     `;
   }
   container.innerHTML = html();
-  if(isEditMode) wrap.classList.add('active');
+  if(opts.requireAtLeastOne){
+    container.addEventListener('input', ()=>{
+      const err = document.getElementById('costsRequiredError');
+      if(err) err.style.display = 'none';
+    });
+  }
 
   function refreshCustomRows(){
     document.getElementById('customRows').innerHTML = custom.map((c,i)=>`
       <div class="cost-row custom" data-idx="${i}">
-        <input type="text" class="cost-name-input" placeholder="Cost name" value="${escapeHtml(c.name||'')}">
+        <input type="text" class="cost-name-input" placeholder="${tr('costNamePlaceholder')}" value="${escapeHtml(c.name||'')}">
         <input type="text" inputmode="decimal" class="cost-amount" placeholder="0" value="${c.amount||''}">
         <button class="cost-remove" data-remove="${i}">×</button>
       </div>`).join('');
@@ -1960,33 +2531,18 @@ function renderFixedCostsForm(isEditMode){
   }
   refreshCustomRows();
   document.getElementById('addCustomRow').onclick = ()=>{ custom.push({name:'',amount:''}); refreshCustomRows(); };
-  if(isEditMode){
-    document.getElementById('backFixed').onclick = openSettings;
-  }
-
+  document.getElementById('backFixed').onclick = ()=>{
+    if(opts.onCollect) opts.onCollect(collectFixedCosts(), collectSalary());
+    opts.onBack();
+  };
   document.getElementById('saveFixed').onclick = ()=>{
-    const fixedCosts = [];
-    PRESET_COST_FIELDS.forEach(f=>{
-      const amt = parseFloat(document.querySelector(`.cost-amount[data-key="${f.key}"]`).value)||0;
-      if(amt>0) fixedCosts.push({name:f.label, amount:amt});
-    });
-    document.querySelectorAll('#customRows .cost-row').forEach(row=>{
-      const name = row.querySelector('.cost-name-input').value.trim();
-      const amt = parseFloat(row.querySelector('.cost-amount').value)||0;
-      if(name || amt>0) fixedCosts.push({name: name||'Cost', amount: amt});
-    });
-    const salary = parseFloat(document.getElementById('salaryInput').value)||0;
-
-    if(isEditMode){
-      data.fixedCosts = fixedCosts;
-      data.desiredSalary = salary;
-      snapshotMonthSettings(new Date());
-      saveData(data); openSettings();
-    } else {
-      setupState.fixedCosts = fixedCosts;
-      setupState.desiredSalary = salary;
-      renderStepMargin();
+    const fixedCosts = collectFixedCosts();
+    const salary = collectSalary();
+    if(opts.requireAtLeastOne && fixedCosts.length===0){
+      document.getElementById('costsRequiredError').style.display = 'block';
+      return;
     }
+    opts.onSave(fixedCosts, salary);
   };
 }
 
@@ -2007,132 +2563,173 @@ function stepDots(active){
   return `<div class="step-dots">${[0,1,2].map(i=>`<div class="step-dot ${i===active?'on':''}"></div>`).join('')}</div>`;
 }
 
+// Tracks which onboarding step is currently on screen, purely so the globe
+// icon can re-render *that same step* after a language change instead of
+// restarting onboarding (renderSetup()/renderApp() would wipe setupState).
+let currentSetupStep = 0;
+function rerenderCurrentSetupStep(){
+  if(currentSetupStep===0) renderStepBusiness();
+  else if(currentSetupStep===1) renderStepCosts();
+  else renderStepMargin();
+}
+// Step dots + a small globe icon (top-right, same .icon-btn style used
+// elsewhere) so the language can be changed without leaving onboarding.
+function setupTopRow(active){
+  return `
+    <div style="position:relative;">
+      ${stepDots(active)}
+      <button class="icon-btn" id="setupLangBtn" aria-label="${tr('settingsLanguage')}" style="position:absolute;top:-6px;right:0;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
+      </button>
+    </div>
+  `;
+}
+function bindSetupTopRow(presave){
+  const btn = document.getElementById('setupLangBtn');
+  if(btn) btn.onclick = ()=>{ if(presave) presave(); openSetupLanguagePicker(); };
+}
+// Lightweight picker for onboarding: a plain modal on top of the current
+// step (which is a separate DOM layer from #setupContainer), so opening
+// or closing it never touches the step underneath. Selecting a language
+// re-renders only the current step via rerenderCurrentSetupStep() -
+// never renderSetup()/renderApp(), which would reset all setup progress.
+function openSetupLanguagePicker(){
+  const options = [
+    {value:'en', label:tr('languageEnglish')},
+    {value:'fr', label:tr('languageFrench')}
+  ];
+  openModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <button class="modal-back" id="closeSetupLang" aria-label="${tr('ariaClose')}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="6" y1="6" x2="18" y2="18"/>
+          <line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+      </button>
+      <div class="subtle-title">${tr('settingsLanguage')}</div>
+    </div>
+    <div class="subtle-desc">${tr('languageDesc')}</div>
+    <div class="settings-list" id="setupLanguageOptions" style="margin-bottom:var(--sp-lg);">
+      ${options.map(o=>`
+        <div class="settings-item" data-lang-value="${o.value}">
+          <span>${o.label}</span>
+          <span class="chev" style="color:var(--brand);">${LANG===o.value?'✓':''}</span>
+        </div>`).join('')}
+    </div>
+  `);
+  document.getElementById('closeSetupLang').onclick = closeModal;
+  document.querySelectorAll('#setupLanguageOptions .settings-item').forEach(item=>{
+    item.onclick = ()=>{
+      if(item.dataset.langValue === LANG){ closeModal(); return; }
+      setLangPref(item.dataset.langValue);
+      closeModal();
+      rerenderCurrentSetupStep();
+    };
+  });
+}
+
 function renderStepBusiness(){
+  currentSetupStep = 0;
   const el = document.getElementById('setupContainer');
   el.innerHTML = `
     <div style="padding-top:24px;">
-      ${stepDots(0)}
-      <div class="subtle-title">Welcome</div>
-      <div class="subtle-desc">Set up your business in under two minutes. This stays on your device.</div>
+      ${setupTopRow(0)}
+      <div class="subtle-title">${tr('setupWelcomeTitle')}</div>
+      <div class="subtle-desc">${tr('setupWelcomeDesc')}</div>
       <div class="card">
         <div class="field">
-          <label>Business name</label>
-          <input type="text" id="bizName" placeholder="e.g. Nick's Pizza" value="${escapeHtml(setupState.businessName)}">
+          <label>${tr('businessNameLabel')}</label>
+          <input type="text" id="bizName" placeholder="${tr('setupBizNamePlaceholder')}" value="${escapeHtml(setupState.businessName)}">
+          <div class="field-hint" id="bizNameError" style="color:var(--attention);display:none;">${tr('businessNameRequiredError')}</div>
         </div>
         <div class="field" style="margin-bottom:0;">
-          <label>Currency</label>
+          <label>${tr('currencyLabel')}</label>
           <select id="bizCurrency">${CURRENCIES.map(c=>`<option value="${c}" ${c===setupState.currency?'selected':''}>${c}</option>`).join('')}</select>
         </div>
       </div>
       <div class="card">
         <div class="field" style="margin-bottom:0;">
-          <label>Working days</label>
+          <label>${tr('settingsWorkingDays')}</label>
           <div class="day-pills" id="dayPills"></div>
         </div>
       </div>
-      <button class="btn" id="step1Next">Continue</button>
+      <button class="btn" id="step1Next">${tr('continueBtn')}</button>
     </div>
   `;
   bindDayPills('dayPills', setupState.workingDays);
-  document.getElementById('step1Next').onclick = ()=>{
+  bindSetupTopRow(()=>{
     setupState.businessName = document.getElementById('bizName').value.trim();
     setupState.currency = document.getElementById('bizCurrency').value;
-    if(Object.values(setupState.workingDays).every(w=>!w)){ alert('Pick at least one working day.'); return; }
+  });
+  const bizNameInput = document.getElementById('bizName');
+  bizNameInput.addEventListener('input', ()=>{ document.getElementById('bizNameError').style.display = 'none'; });
+  document.getElementById('step1Next').onclick = ()=>{
+    setupState.businessName = bizNameInput.value.trim();
+    setupState.currency = document.getElementById('bizCurrency').value;
+    if(!setupState.businessName){
+      document.getElementById('bizNameError').style.display = 'block';
+      bizNameInput.focus();
+      return;
+    }
+    if(Object.values(setupState.workingDays).every(w=>!w)){ alert(tr('scheduleMinDaysAlert')); return; }
     renderStepCosts();
   };
 }
 
 function renderStepCosts(){
   const el = document.getElementById('setupContainer');
-  el.innerHTML = `<div style="padding-top:24px;">${stepDots(1)}<div id="costsStepInner"></div></div>`;
-  // reuse the single batched fixed-costs form for setup too
-  const inner = document.createElement('div');
-  document.getElementById('costsStepInner').appendChild(inner);
-  renderFixedCostsFormInto(inner);
-}
-// setup variant of the batched cost form (keeps setup + settings visually identical, no duplicate markup)
-function renderFixedCostsFormInto(container){
-  const preset = {};
-  PRESET_COST_FIELDS.forEach(f=>{
-    const existing = (setupState.fixedCosts||[]).find(c=>c.name===f.label);
-    preset[f.key] = existing ? existing.amount : '';
+  currentSetupStep = 1;
+  el.innerHTML = `<div style="padding-top:24px;">${setupTopRow(1)}<div id="costsStepInner"></div></div>`;
+  bindSetupTopRow(()=>{ if(costsStepCollect) costsStepCollect(); });
+  renderFixedCostsFormShared(document.getElementById('costsStepInner'), {
+    modalChrome: false,
+    getFixedCosts: ()=> setupState.fixedCosts||[],
+    getSalary: ()=> setupState.desiredSalary||'',
+    requireAtLeastOne: true,
+    saveLabelKey: 'continueBtn',
+    registerCollector: (collectFn)=>{ costsStepCollect = collectFn; },
+    onCollect: (fixedCosts, salary)=>{ setupState.fixedCosts = fixedCosts; setupState.desiredSalary = salary; },
+    onBack: renderStepBusiness,
+    onSave: (fixedCosts, salary)=>{
+      setupState.fixedCosts = fixedCosts;
+      setupState.desiredSalary = salary;
+      renderStepMargin();
+    }
   });
-  let custom = (setupState.fixedCosts||[])
-    .filter(c=>!PRESET_COST_FIELDS.some(f=>f.label===c.name))
-    .map(c=>({name:c.name, amount:c.amount}));
-  function collectIntoState(){
-    const fixedCosts = [];
-    PRESET_COST_FIELDS.forEach(f=>{
-      const amt = parseFloat(document.querySelector(`.cost-amount[data-key="${f.key}"]`).value)||0;
-      if(amt>0) fixedCosts.push({name:f.label, amount:amt});
-    });
-    document.querySelectorAll('#customRows .cost-row').forEach(row=>{
-      const name = row.querySelector('.cost-name-input').value.trim();
-      const amt = parseFloat(row.querySelector('.cost-amount').value)||0;
-      if(name || amt>0) fixedCosts.push({name: name||'Cost', amount: amt});
-    });
-    setupState.fixedCosts = fixedCosts;
-    setupState.desiredSalary = parseFloat(document.getElementById('salaryInput').value)||0;
-  }
-  function render(){
-    container.innerHTML = `
-      <div class="subtle-title">Fixed costs</div>
-      <div class="subtle-desc">Your typical recurring monthly costs. Leave blank for anything that doesn't apply.</div>
-      <div class="card" style="padding:6px 16px;">
-        ${PRESET_COST_FIELDS.map(f=>`
-          <div class="cost-row">
-            <span class="cost-name">${f.label}</span>
-            <input type="text" inputmode="decimal" class="cost-amount" data-key="${f.key}" placeholder="0" value="${preset[f.key]}">
-          </div>`).join('')}
-      </div>
-      <div id="customRows"></div>
-      <div class="add-link" id="addCustomRow">+ Add another cost</div>
-      <div class="field" style="margin-top:18px;margin-bottom:0;">
-        <label>Desired monthly salary for yourself (optional)</label>
-        <input type="text" inputmode="decimal" id="salaryInput" value="${setupState.desiredSalary||''}" placeholder="0">
-      </div>
-      <div class="btn-row" style="margin-top:20px;">
-        <button class="btn btn-ghost" id="backFixed">Back</button>
-        <button class="btn" id="saveFixed">Continue</button>
-      </div>
-    `;
-    document.querySelectorAll('.cost-amount').forEach(inp=>{ inp.onchange = ()=>{ if(inp.dataset.key) preset[inp.dataset.key]=inp.value; }; });
-    refreshCustomRows();
-    document.getElementById('addCustomRow').onclick = ()=>{ custom.push({name:'',amount:''}); refreshCustomRows(); };
-    document.getElementById('backFixed').onclick = ()=>{ collectIntoState(); renderStepBusiness(); };
-    document.getElementById('saveFixed').onclick = ()=>{ collectIntoState(); renderStepMargin(); };
-  }
-  function refreshCustomRows(){
-    document.getElementById('customRows').innerHTML = custom.map((c,i)=>`
-      <div class="cost-row custom" data-idx="${i}">
-        <input type="text" class="cost-name-input" placeholder="Cost name" value="${escapeHtml(c.name||'')}">
-        <input type="text" inputmode="decimal" class="cost-amount" placeholder="0" value="${c.amount||''}">
-        <button class="cost-remove" data-remove="${i}">×</button>
-      </div>`).join('');
-    document.querySelectorAll('#customRows .cost-remove').forEach(btn=>{
-      btn.onclick = ()=>{ custom.splice(parseInt(btn.dataset.remove),1); refreshCustomRows(); };
-    });
-  }
-  render();
 }
+// Set by renderFixedCostsFormShared's registerCollector each time it renders, so
+// the globe icon's presave (bindSetupTopRow above) can flush in-progress cost
+// fields into setupState before a language switch re-renders this step from
+// scratch.
+let costsStepCollect = null;
 
 function renderStepMargin(){
+  currentSetupStep = 2;
   const el = document.getElementById('setupContainer');
   el.innerHTML = `
     <div style="padding-top:24px;">
-      ${stepDots(2)}
-      <div class="subtle-title">Last month's numbers</div>
-      <div class="subtle-desc">Sets your margin and break-even point. Skip it and we'll estimate 75% until you update it.</div>
+      ${setupTopRow(2)}
+      <div class="subtle-title">${tr('setupMarginTitle')}</div>
+      <div class="subtle-desc">${tr('setupMarginDesc')}</div>
       <div class="card">
-        <div class="field"><label>Total revenue last month (${setupState.currency})</label><input type="text" inputmode="decimal" id="mRevenue" placeholder="0" value="${setupState.marginRevenueDraft||''}"></div>
-        <div class="field" style="margin-bottom:0;"><label>Total variable costs last month (${setupState.currency})</label><input type="text" inputmode="decimal" id="mVarCosts" placeholder="0" value="${setupState.marginVarCostsDraft||''}"></div>
+        <div class="field"><label>${tr('setupRevenueLabel', {currency: setupState.currency})}</label><input type="text" inputmode="decimal" id="mRevenue" placeholder="0" value="${setupState.marginRevenueDraft||''}"></div>
+        <div class="field" style="margin-bottom:0;"><label>${tr('setupVarCostsLabel', {currency: setupState.currency})}</label><input type="text" inputmode="decimal" id="mVarCosts" placeholder="0" value="${setupState.marginVarCostsDraft||''}"></div>
       </div>
       <div class="btn-row" style="margin-top:20px;">
-        <button class="btn btn-ghost" id="backMargin">Back</button>
-        <button class="btn" id="finishBtn">Finish setup</button>
+        <button class="btn btn-ghost" id="backMargin">${tr('backBtn')}</button>
+        <button class="btn" id="finishBtn">${tr('finishSetupBtn')}</button>
       </div>
     </div>
   `;
+  bindSetupTopRow(()=>{
+    setupState.marginRevenueDraft = document.getElementById('mRevenue').value;
+    setupState.marginVarCostsDraft = document.getElementById('mVarCosts').value;
+  });
   document.getElementById('backMargin').onclick = ()=>{
     setupState.marginRevenueDraft = document.getElementById('mRevenue').value;
     setupState.marginVarCostsDraft = document.getElementById('mVarCosts').value;
@@ -2143,7 +2740,7 @@ function renderStepMargin(){
     const varC = parseFloat(document.getElementById('mVarCosts').value)||0;
     const hasActuals = rev>0;
     data = {
-      businessName: setupState.businessName || 'Your Business',
+      businessName: setupState.businessName || tr('businessFallback'),
       currency: setupState.currency,
       workingDays: setupState.workingDays,
       fixedCosts: setupState.fixedCosts,
@@ -2152,7 +2749,7 @@ function renderStepMargin(){
       lastVariableCosts: varC,
       marginPct: hasActuals ? Math.max(0.05, Math.min(0.95, 1-(varC/rev))) : 0.75,
       marginSource: hasActuals ? 'actual' : 'estimated',
-      marginMonth: hasActuals ? new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}) : null,
+      marginMonth: hasActuals ? new Date().toLocaleDateString(localeCode(),{month:'long',year:'numeric'}) : null,
       dailyEntries: {},
       dailyNotes: {},
       unexpectedCosts: {},
@@ -2180,7 +2777,7 @@ function renderCalculatingScreen(){
           </svg>
         </div>
       </div>
-      <div class="subtle-desc" id="calcLabel" style="margin-top:var(--sp-lg);">Calculating your numbers…</div>
+      <div class="subtle-desc" id="calcLabel" style="margin-top:var(--sp-lg);">${tr('calculatingLabel')}</div>
     </div>
   `;
   const circle = document.getElementById('calcRingProgress');
@@ -2194,23 +2791,23 @@ function renderCalculatingScreen(){
     const check = document.getElementById('calcCheck');
     const label = document.getElementById('calcLabel');
     if(check) check.classList.add('show');
-    if(label) label.textContent = "You're all set";
+    if(label) label.textContent = tr('youreAllSet');
   }, 950);
   setTimeout(renderSetupComplete, 1600);
 }
 function renderSetupComplete(){
-  const t = computeTargets(new Date());
+  const t2 = computeTargets(new Date());
   document.getElementById('app').innerHTML = `
     <div style="padding-top:12vh;text-align:center;">
-      <div class="subtle-title">You're all set</div>
-      <div class="subtle-desc">Here's what you're aiming for, based on what you just entered.</div>
+      <div class="subtle-title">${tr('youreAllSet')}</div>
+      <div class="subtle-desc">${tr('setupCompleteDesc')}</div>
       <div class="card" style="text-align:left;">
-        <div class="row"><span class="rlabel">Monthly target${t.salaryGoal>0?' (incl. salary goal)':''}</span><span class="rvalue">${fmt(t.monthlyTarget)} ${data.currency}</span></div>
-        <div class="row"><span class="rlabel">Daily target</span><span class="rvalue">${fmt(t.dailyTarget)} ${data.currency}</span></div>
+        <div class="row"><span class="rlabel">${tr('monthlyTargetLabel')}${t2.salaryGoal>0?tr('salaryGoalSuffix'):''}</span><span class="rvalue">${fmt(t2.monthlyTarget)} ${data.currency}</span></div>
+        <div class="row"><span class="rlabel">${tr('dailyTargetLabel')}</span><span class="rvalue">${fmt(t2.dailyTarget)} ${data.currency}</span></div>
       </div>
-      <div class="field-hint" style="text-align:left;margin-top:var(--sp-sm);">The daily target is today's even split across the month. It's not fixed — the dashboard recalculates it each day, spreading whatever's left of your target across the working days remaining. So if a few days pass (or get skipped) before you start logging, don't be surprised if the number there is higher than this one — it's not a mistake, it's just catching up the remaining days.</div>
-      <div class="subtle-desc" style="margin-top:var(--sp-lg);margin-bottom:var(--sp-lg);">Log today's revenue whenever you're ready — the ring fills in as you go.</div>
-      <button class="btn" id="startTrackingBtn">Let's start tracking</button>
+      <div class="field-hint" style="text-align:left;margin-top:var(--sp-sm);">${tr('setupCompleteBepNote')}</div>
+      <div class="subtle-desc" style="margin-top:var(--sp-lg);margin-bottom:var(--sp-lg);">${tr('setupCompleteCta')}</div>
+      <button class="btn" id="startTrackingBtn">${tr('startTrackingBtn')}</button>
     </div>
   `;
   document.getElementById('startTrackingBtn').onclick = renderApp;
@@ -2222,18 +2819,18 @@ function renderSetupComplete(){
 // during informal testing, not to protect anything sensitive. Real,
 // revocable per-person access (invite-only, can un-invite someone) comes
 // later via TestFlight / Play Store closed testing once this is a native app.
-const PASSCODE = 'mezyanwa3rentafennane';
+const PASSCODE = 'MeowMeow';
 const GATE_KEY = 'mezianGatePassed_v1';
 function renderGate(){
   document.getElementById('app').innerHTML = `
     <div style="padding-top:22vh;text-align:center;">
       <div class="subtle-title">Mezian</div>
-      <div class="subtle-desc">This is a private test link. Enter the passcode you were given to continue.</div>
+      <div class="subtle-desc">${tr('gateDesc')}</div>
       <div class="field" style="text-align:left;margin-top:var(--sp-lg);">
-        <input type="text" id="gateInput" placeholder="Passcode" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <input type="text" id="gateInput" placeholder="${tr('gatePasscodePlaceholder')}" autocapitalize="off" autocomplete="off" spellcheck="false">
       </div>
-      <div id="gateError" class="field-hint" style="color:var(--attention);display:none;">That passcode isn't right — check with whoever sent you this link.</div>
-      <button class="btn" id="gateSubmit" style="margin-top:var(--sp-md);">Continue</button>
+      <div id="gateError" class="field-hint" style="color:var(--attention);display:none;">${tr('gateError')}</div>
+      <button class="btn" id="gateSubmit" style="margin-top:var(--sp-md);">${tr('continueBtn')}</button>
     </div>
   `;
   const input = document.getElementById('gateInput');
